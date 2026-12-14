@@ -1,6 +1,112 @@
-﻿namespace DesafioSprint4RH.wwwroot
-{
-    public class style
-    {
+﻿* {
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #f4f6f9;
+    color: #333;
+    padding: 20px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1e293b;
+    color: #fff;
+    padding: 15px 25px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+    header h1 {
+        font-size: 1.2rem;
     }
+
+.card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+}
+
+.hidden {
+    display: none;
+}
+
+.form-row, .actions, .inline-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+input {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+button {
+    padding: 9px 15px;
+    border: none;
+    border-radius: 6px;
+    background: #475569;
+    color: #fff;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+    button:hover {
+        opacity: 0.9;
+    }
+
+.btn-primary {
+    background: #2563eb;
+}
+
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+}
+
+.kpi span {
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.kpi strong {
+    display: block;
+    font-size: 1.6rem;
+    color: #0f172a;
+    margin-top: 5px;
+}
+
+.charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th, td {
+    text-align: left;
+    padding: 10px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+th {
+    background: #f8fafc;
+    font-size: 0.85rem;
+    color: #475569;
 }

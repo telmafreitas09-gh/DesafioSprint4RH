@@ -1,6 +1,84 @@
-﻿namespace DesafioSprint4RH.wwwroot
-{
-    public class index
-    {
-    }
-}
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RH Planner - Dashboard de Metas e Orçamento</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <h1>RH Planner | Planejamento Anual & Orçamento</h1>
+        <div id="status-auth">Não autenticado</div>
+    </header>
+
+    <section id="auth-box" class="card">
+        <h2>Acesso do Analista</h2>
+        <div class="form-row">
+            <input type="text" id="nome" placeholder="Nome (apenas para cadastro)">
+            <input type="email" id="email" placeholder="E-mail" value="analista@empresa.com">
+            <input type="password" id="senha" placeholder="Senha" value="123456">
+            <button onclick="registrar()">Cadastrar</button>
+            <button class="btn-primary" onclick="login()">Entrar</button>
+        </div>
+    </section>
+
+    <main id="dashboard" class="hidden">
+        <section class="card actions">
+            <button onclick="sincronizarColaboradores()">1. Sincronizar Colaboradores (API Externa)</button>
+            <button onclick="simularIndicadores()">2. Calcular Metas R&S (Sebrae)</button>
+            <div class="inline-group">
+                <input type="number" id="reajuste" value="5" min="0" max="100" style="width: 70px;"> %
+                <button class="btn-primary" onclick="gerarOrcamentoEventos()">3. Projetar Eventos</button>
+            </div>
+        </section>
+
+        <section class="kpis">
+            <div class="card kpi">
+                <span>Indicadores Projetados</span>
+                <strong id="kpi-indicadores">0</strong>
+            </div>
+            <div class="card kpi">
+                <span>Eventos Calendarizados</span>
+                <strong id="kpi-eventos">0</strong>
+            </div>
+            <div class="card kpi">
+                <span>Orçamento Anual de Eventos</span>
+                <strong id="kpi-orcamento">R$ 0,00</strong>
+            </div>
+        </section>
+
+        <section class="charts">
+            <div class="card">
+                <h3>Metas de R&S: Ano Anterior vs. Sugestão Sebrae</h3>
+                <canvas id="graficoMetas"></canvas>
+            </div>
+            <div class="card">
+                <h3>Orçamento por Evento Calendarizado (R$)</h3>
+                <canvas id="graficoEventos"></canvas>
+            </div>
+        </section>
+
+        <section class="card">
+            <h3>Detalhamento dos Eventos Internos</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Evento</th>
+                        <th>Mês</th>
+                        <th>Público-Alvo</th>
+                        <th>Qtd. Elegível</th>
+                        <th>Custo Base</th>
+                        <th>Reajuste</th>
+                        <th>Orçamento Previsto</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-eventos"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
