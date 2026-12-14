@@ -1,41 +1,41 @@
 ﻿using System.Text.Json;
-using DesafioSprint4RH.Data;
+using DesafioSprint4RH.DTOs;
 using DesafioSprint4RH.Entities;
-using Microsoft.EntityFrameworkCore;
+using DesafioSprint4RH.Repositories;
 
 namespace DesafioSprint4RH.Services;
 
-public class PlanejamentoService
+public class PlanejamentoService : IPlanejamentoService
 {
-    private readonly AppDbContext _context;
+    private readonly IPlanejamentoRepository _repository;
     private readonly HttpClient _httpClient;
 
-    public PlanejamentoService(AppDbContext context, HttpClient httpClient)
+    public PlanejamentoService(IPlanejamentoRepository repository, HttpClient httpClient)
     {
-        _context = context;
+        _repository = repository;
         _httpClient = httpClient;
     }
 
-    // Consome a API externa RandomUser e grava os colaboradores no MySQL
     public async Task<int> SincronizarColaboradoresExternosAsync(int usuarioId, int quantidade = 50)
     {
         var response = await _httpClient.GetStringAsync($"https://randomuser.me/api/?results={quantidade}&nat=br");
         using var doc = JsonDocument.Parse(response);
         var results = doc.RootElement.GetProperty("results");
 
-        var setores = new[] { "Operações", "Comercial", "Tecnologia", "Administrativo", "Logística" };
+        var setores = new[] { "Tecnologia", "Comercial", "Operações", "Financeiro", "Marketing" };
         var random = new Random();
-        var lista = new List<Colaborador>();
+        var novosColaboradores = new List<Colaborador>();
 
         foreach (var item in results.EnumerateArray())
         {
-            var nome = $"{item.GetProperty("name").GetProperty("first").GetString()} {item.GetProperty("name").GetProperty("last").GetString()}";
+            var nomeObj = item.GetProperty("name");
+            var nomeCompleto = $"{nomeObj.GetProperty("first").GetString()} {nomeObj.GetProperty("last").GetString()}";
             var generoApi = item.GetProperty("gender").GetString();
             var dataNasc = item.GetProperty("dob").GetProperty("date").GetDateTime();
 
-            lista.Add(new Colaborador
+            novosColaboradores.Add(new Colaborador
             {
-                Nome = nome,
+                Nome = nomeCompleto,
                 Genero = generoApi == "female" ? "Feminino" : "Masculino",
                 Setor = setores[random.Next(setores.Length)],
                 DataNascimento = dataNasc,
@@ -43,74 +43,99 @@ public class PlanejamentoService
             });
         }
 
-        _context.Colaboradores.AddRange(lista);
-        await _context.SaveChangesAsync();
-        return lista.Count;
+        await _repository.AdicionarColaboradoresAsync(novosColaboradores);
+        return novosColaboradores.Count;
     }
 
-    // Calcula as 3 metas (Conservadora, Realista Sebrae e Desafiadora)
     public async Task<IndicadorMeta> CalcularSugestaoMetaAsync(int usuarioId, string nomeIndicador, bool menorEMelhor, List<decimal> valoresMensais)
     {
-        decimal media = Math.Round(valoresMensais.Average(), 2);
-        decimal melhorMes = menorEMelhor ? valoresMensais.Min() : valoresMensais.Max();
-        decimal realistaSebrae = Math.Round((media + melhorMes) / 2, 2);
+        var media = Math.Round(valoresMensais.Average(), 2);
+        var melhorMes = menorEMelhor ? valoresMensais.Min() : valoresMensais.Max();
 
-        var indicador = new IndicadorMeta
+        decimal conservadora, realista, desafiadora;
+
+        if (menorEMelhor)
+        {
+            conservadora = Math.Round(media * 0.95m, 2);
+            realista = Math.Round((media + melhorMes) / 2m, 2);
+            desafiadora = Math.Round(melhorMes * 0.90m, 2);
+        }
+        else
+        {
+            conservadora = Math.Round(media * 1.05m, 2);
+            realista = Math.Round((media + melhorMes) / 2m, 2);
+            desafiadora = Math.Round(melhorMes * 1.10m, 2);
+        }
+
+        var meta = new IndicadorMeta
         {
             NomeIndicador = nomeIndicador,
             MenorEMelhor = menorEMelhor,
             MediaAnoAnterior = media,
             MelhorMesAnoAnterior = melhorMes,
-            MetaConservadora = media,
-            MetaRealistaSebrae = realistaSebrae,
-            MetaDesafiadora = melhorMes,
+            MetaConservadora = conservadora,
+            MetaRealistaSebrae = realista,
+            MetaDesafiadora = desafiadora,
             UsuarioId = usuarioId
         };
 
-        _context.IndicadoresMetas.Add(indicador);
-        await _context.SaveChangesAsync();
-        return indicador;
+        await _repository.AdicionarIndicadorAsync(meta);
+        return meta;
     }
 
-    // Cruza colaboradores com os 5 eventos e aplica reajuste
     public async Task<List<EventoCalendarizado>> GerarOrcamentoEventosAsync(int usuarioId, decimal reajustePercentual)
     {
-        var colaboradores = await _context.Colaboradores.Where(c => c.UsuarioId == usuarioId).ToListAsync();
+        var colaboradores = await _repository.ListarColaboradoresPorUsuarioAsync(usuarioId);
         int totalGeral = colaboradores.Count;
         int totalMulheres = colaboradores.Count(c => c.Genero == "Feminino");
         int totalHomens = colaboradores.Count(c => c.Genero == "Masculino");
 
-        var eventosBase = new List<(string Nome, int Mes, string Publico, int Qtd, decimal CustoBase)>
+        var catalogoEventos = new List<(string Nome, int Mes, string Publico, decimal CustoBase)>
         {
-            ("Dia das Mulheres", 3, "Feminino", totalMulheres, 45.00m),
-            ("Dia das Mães", 5, "Feminino", totalMulheres, 80.00m),
-            ("São João", 6, "Todos", totalGeral, 65.00m),
-            ("Dia dos Pais", 8, "Masculino", totalHomens, 80.00m),
-            ("Confraternização de Fim de Ano", 12, "Todos", totalGeral, 150.00m)
+            ("Dia Internacional da Mulher", 3, "Feminino", 65.00m),
+            ("Dia das Mães", 5, "Feminino", 80.00m),
+            ("Dia dos Pais", 8, "Masculino", 80.00m),
+            ("Outubro Rosa & Novembro Azul", 10, "Todos", 45.00m),
+            ("Confraternização de Fim de Ano", 12, "Todos", 180.00m)
         };
 
-        var resultados = new List<EventoCalendarizado>();
+        var fatorReajuste = 1 + (reajustePercentual / 100m);
+        var eventosGerados = new List<EventoCalendarizado>();
 
-        foreach (var ev in eventosBase)
+        foreach (var ev in catalogoEventos)
         {
-            decimal custoReajustado = ev.CustoBase * (1 + (reajustePercentual / 100m));
-            decimal totalEvento = Math.Round(ev.Qtd * custoReajustado, 2);
+            int qtdPublico = ev.Publico switch
+            {
+                "Feminino" => totalMulheres,
+                "Masculino" => totalHomens,
+                _ => totalGeral
+            };
 
-            resultados.Add(new EventoCalendarizado
+            var orcamento = Math.Round(qtdPublico * ev.CustoBase * fatorReajuste, 2);
+
+            eventosGerados.Add(new EventoCalendarizado
             {
                 NomeEvento = ev.Nome,
                 Mes = ev.Mes,
                 PublicoAlvo = ev.Publico,
                 CustoPerCapitaAnterior = ev.CustoBase,
                 PercentualReajuste = reajustePercentual,
-                QtdPublicoCalculada = ev.Qtd,
-                OrcamentoTotalPrevisto = totalEvento,
+                QtdPublicoCalculada = qtdPublico,
+                OrcamentoTotalPrevisto = orcamento,
                 UsuarioId = usuarioId
             });
         }
 
-        _context.EventosCalendarizados.AddRange(resultados);
-        await _context.SaveChangesAsync();
-        return resultados;
+        await _repository.SubstituirEventosUsuarioAsync(usuarioId, eventosGerados);
+        return eventosGerados;
+    }
+
+    public async Task<ResumoAnualDto> ObterResumoAnualAsync(int usuarioId)
+    {
+        var metas = await _repository.ListarIndicadoresPorUsuarioAsync(usuarioId);
+        var eventos = await _repository.ListarEventosPorUsuarioAsync(usuarioId);
+        var totalEventos = eventos.Sum(e => e.OrcamentoTotalPrevisto);
+
+        return new ResumoAnualDto(metas, eventos, totalEventos);
     }
 }

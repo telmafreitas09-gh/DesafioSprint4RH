@@ -1,27 +1,25 @@
 ﻿using System.Security.Claims;
-using DesafioSprint4RH.Data;
+using DesafioSprint4RH.DTOs;
 using DesafioSprint4RH.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace DesafioSprint4RH.Controllers;
 
-[Authorize] // Exige token JWT em todas as rotas
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class PlanejamentoController : ControllerBase
 {
-    private readonly PlanejamentoService _service;
-    private readonly AppDbContext _context;
+    private readonly IPlanejamentoService _service;
 
-    public PlanejamentoController(PlanejamentoService service, AppDbContext context)
+    public PlanejamentoController(IPlanejamentoService service)
     {
         _service = service;
-        _context = context;
     }
 
-    private int ObterUsuarioId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int ObterUsuarioId() =>
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpPost("colaboradores/sincronizar")]
     public async Task<IActionResult> SincronizarColaboradores([FromQuery] int quantidade = 50)
@@ -48,13 +46,7 @@ public class PlanejamentoController : ControllerBase
     [HttpGet("resumo-anual")]
     public async Task<IActionResult> ObterResumoAnual()
     {
-        int userId = ObterUsuarioId();
-        var metas = await _context.IndicadoresMetas.Where(m => m.UsuarioId == userId).ToListAsync();
-        var eventos = await _context.EventosCalendarizados.Where(e => e.UsuarioId == userId).ToListAsync();
-        decimal totalEventos = eventos.Sum(e => e.OrcamentoTotalPrevisto);
-
-        return Ok(new { metas, eventos, orcamentoTotalEventos = totalEventos });
+        var resumo = await _service.ObterResumoAnualAsync(ObterUsuarioId());
+        return Ok(resumo);
     }
 }
-
-public record CalculoMetaRequest(string NomeIndicador, bool MenorEMelhor, List<decimal> ValoresMensais);

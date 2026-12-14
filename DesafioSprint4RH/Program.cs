@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using DesafioSprint4RH.Data;
 using DesafioSprint4RH.Entities;
+using DesafioSprint4RH.Repositories;
 using DesafioSprint4RH.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,10 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-builder.Services.AddHttpClient<PlanejamentoService>();
+// Injeção de Dependência: Repositories e Services (via Interfaces)
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddScoped<IPlanejamentoRepository, PlanejamentoRepository>();
+builder.Services.AddHttpClient<IPlanejamentoService, PlanejamentoService>();
 
 var jwtKey = Encoding.ASCII.GetBytes(builder.Configuration["Jwt:Key"] ?? "ChaveSecretaSuperSeguraRHPlanner2026!");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -66,7 +70,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-// Garante automaticamente o usuário Analista padrão no banco ao iniciar
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

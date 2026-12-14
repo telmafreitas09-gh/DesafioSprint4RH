@@ -3,81 +3,258 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RH Planner - Dashboard de Metas e Orçamento</title>
+    <title>RH Planner Pro | Inteligência em Metas e Orçamento</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-    <header>
-        <h1>RH Planner | Planejamento Anual & Orçamento</h1>
-        <div id="status-auth">Não autenticado</div>
-    </header>
+    <div id="toast-container"></div>
 
-    <section id="auth-box" class="card">
-        <h2>Acesso do Analista</h2>
-        <div class="form-row">
-            <input type="text" id="nome" placeholder="Nome (apenas para cadastro)">
-            <input type="email" id="email" placeholder="E-mail" value="analista@empresa.com">
-            <input type="password" id="senha" placeholder="Senha" value="123456">
-            <button onclick="registrar()">Cadastrar</button>
-            <button class="btn-primary" onclick="login()">Entrar</button>
+    <!-- TELA DE LOGIN / CADASTRO -->
+    <div id="auth-box" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="brand-badge">
+                <i data-lucide="bar-chart-3"></i>
+                <span>RH Planner Pro</span>
+            </div>
+            <h1>Planejamento Estratégico de Pessoas</h1>
+            <p class="subtitle">Gestão de metas de R&S e projeção orçamentária anual.</p>
+
+            <div class="form-group">
+                <label>Nome do Analista (apenas para novo cadastro)</label>
+                <input type="text" id="nome" placeholder="Ex: Ana Paula Silva">
+            </div>
+            <div class="form-group">
+                <label>E-mail Corporativo</label>
+                <input type="email" id="email" value="analista@empresa.com" placeholder="analista@empresa.com">
+            </div>
+            <div class="form-group">
+                <label>Senha de Acesso</label>
+                <input type="password" id="senha" value="123456" placeholder="••••••">
+            </div>
+
+            <div class="auth-actions">
+                <button type="button" class="btn btn-primary w-full" onclick="login()">
+                    <i data-lucide="log-in"></i> Acessar Plataforma
+                </button>
+                <button type="button" class="btn btn-ghost w-full" onclick="registrar()">
+                    <i data-lucide="user-plus"></i> Criar Conta de Analista
+                </button>
+            </div>
         </div>
-    </section>
+    </div>
 
-    <main id="dashboard" class="hidden">
-        <section class="card actions">
-            <button onclick="sincronizarColaboradores()">1. Sincronizar Colaboradores (API Externa)</button>
-            <button onclick="simularIndicadores()">2. Calcular Metas R&S (Sebrae)</button>
-            <div class="inline-group">
-                <input type="number" id="reajuste" value="5" min="0" max="100" style="width: 70px;"> %
-                <button class="btn-primary" onclick="gerarOrcamentoEventos()">3. Projetar Eventos</button>
+    <!-- PAINEL PRINCIPAL -->
+    <div id="dashboard" class="app-layout hidden">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="logo-icon"><i data-lucide="layers"></i></div>
+                <div>
+                    <strong>RH Planner</strong>
+                    <span>People Analytics</span>
+                </div>
             </div>
-        </section>
 
-        <section class="kpis">
-            <div class="card kpi">
-                <span>Indicadores Projetados</span>
-                <strong id="kpi-indicadores">0</strong>
-            </div>
-            <div class="card kpi">
-                <span>Eventos Calendarizados</span>
-                <strong id="kpi-eventos">0</strong>
-            </div>
-            <div class="card kpi">
-                <span>Orçamento Anual de Eventos</span>
-                <strong id="kpi-orcamento">R$ 0,00</strong>
-            </div>
-        </section>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active"><i data-lucide="layout-dashboard"></i> Visão Geral</a>
+                <a href="#secao-graficos" class="nav-item"><i data-lucide="trending-up"></i> Metas R&S</a>
+                <a href="#secao-eventos" class="nav-item"><i data-lucide="calendar-days"></i> Calendário & Custos</a>
+                <a href="/swagger" target="_blank" class="nav-item"><i data-lucide="code-2"></i> API Swagger</a>
+            </nav>
 
-        <section class="charts">
-            <div class="card">
-                <h3>Metas de R&S: Ano Anterior vs. Sugestão Sebrae</h3>
-                <canvas id="graficoMetas"></canvas>
+            <div class="sidebar-footer">
+                <div class="status-pill">
+                    <span class="dot"></span>
+                    <span id="status-auth">JWT Conectado</span>
+                </div>
+                <button type="button" class="btn-logout" onclick="sair()"><i data-lucide="log-out"></i> Sair</button>
             </div>
-            <div class="card">
-                <h3>Orçamento por Evento Calendarizado (R$)</h3>
-                <canvas id="graficoEventos"></canvas>
-            </div>
-        </section>
+        </aside>
 
-        <section class="card">
-            <h3>Detalhamento dos Eventos Internos</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Evento</th>
-                        <th>Mês</th>
-                        <th>Público-Alvo</th>
-                        <th>Qtd. Elegível</th>
-                        <th>Custo Base</th>
-                        <th>Reajuste</th>
-                        <th>Orçamento Previsto</th>
-                    </tr>
-                </thead>
-                <tbody id="tabela-eventos"></tbody>
-            </table>
-        </section>
-    </main>
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h2>Dashboard Executivo de RH</h2>
+                    <p>Projeção de Indicadores de R&S & Orçamento de Eventos Internos</p>
+                </div>
+                <div class="topbar-actions">
+                    <button type="button" class="btn btn-secondary" onclick="sincronizarColaboradores()">
+                        <i data-lucide="users"></i> 1. Importar Colaboradores
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="simularIndicadores()">
+                        <i data-lucide="target"></i> 2. Simular Metas R&S
+                    </button>
+                    <button type="button" class="btn btn-outline" onclick="abrirModalMeta()">
+                        <i data-lucide="plus"></i> Nova Meta
+                    </button>
+                </div>
+            </header>
+
+            <!-- BARRA DE PROJEÇÃO DE EVENTOS -->
+            <section class="card projection-bar">
+                <div class="projection-info">
+                    <div class="icon-box amber"><i data-lucide="sparkles"></i></div>
+                    <div>
+                        <h4>Projeção Orçamentária dos 5 Eventos Anuais</h4>
+                        <p>Cruza automaticamente gênero e headcount ativo com o índice de reajuste.</p>
+                    </div>
+                </div>
+                <div class="projection-controls">
+                    <label for="reajuste">Reajuste (%):</label>
+                    <div class="input-suffix">
+                        <input type="number" id="reajuste" value="5" min="0" max="100">
+                        <span>%</span>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="gerarOrcamentoEventos()">
+                        <i data-lucide="calculator"></i> 3. Calcular Orçamento
+                    </button>
+                </div>
+            </section>
+
+            <!-- CARDS KPI -->
+            <section class="kpis">
+                <div class="card kpi-card">
+                    <div class="kpi-header">
+                        <span>Indicadores de R&S</span>
+                        <div class="kpi-icon blue"><i data-lucide="gauge"></i></div>
+                    </div>
+                    <strong id="kpi-indicadores">0</strong>
+                    <small>Metas calculadas (Conservadora, Realista e Desafiadora)</small>
+                </div>
+
+                <div class="card kpi-card">
+                    <div class="kpi-header">
+                        <span>Eventos Calendarizados</span>
+                        <div class="kpi-icon purple"><i data-lucide="calendar-check"></i></div>
+                    </div>
+                    <strong id="kpi-eventos">0</strong>
+                    <small>Ações de endomarketing previstas no ano</small>
+                </div>
+
+                <div class="card kpi-card highlight">
+                    <div class="kpi-header">
+                        <span>Orçamento Anual Previsto</span>
+                        <div class="kpi-icon green"><i data-lucide="wallet"></i></div>
+                    </div>
+                    <strong id="kpi-orcamento">R$ 0,00</strong>
+                    <small>Investimento total consolidado com reajuste</small>
+                </div>
+            </section>
+
+            <!-- GRÁFICOS -->
+            <section id="secao-graficos" class="charts">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Comparativo de Metas R&S</h3>
+                        <span class="badge blue">Histórico vs. Projeção</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="graficoMetas"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Distribuição Orçamentária por Evento</h3>
+                        <span class="badge amber">Em Reais (R$)</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="graficoEventos"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TABELA DE EVENTOS COM FILTRO SUSPENSO NAS COLUNAS -->
+            <section id="secao-eventos" class="card">
+                <div class="card-header">
+                    <div>
+                        <h3>Detalhamento dos Eventos Internos</h3>
+                        <small class="text-muted">Ordenado por mês. Clique na seta das colunas para filtrar.</small>
+                    </div>
+                    <button type="button" id="btn-limpar-filtros" class="btn btn-ghost hidden" onclick="limparFiltrosEventos()">
+                        <i data-lucide="filter-x"></i> Limpar Filtros
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="th-filterable">
+                                    <div class="th-content">
+                                        <span>Evento</span>
+                                        <button type="button" id="btn-drop-evento" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-evento')">
+                                            <i data-lucide="chevron-down"></i>
+                                        </button>
+                                    </div>
+                                    <div id="dropdown-evento" class="th-dropdown hidden"></div>
+                                </th>
+
+                                <th class="th-filterable">
+                                    <div class="th-content">
+                                        <span>Mês</span>
+                                        <button type="button" id="btn-drop-mes" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-mes')">
+                                            <i data-lucide="chevron-down"></i>
+                                        </button>
+                                    </div>
+                                    <div id="dropdown-mes" class="th-dropdown hidden"></div>
+                                </th>
+
+                                <th class="th-filterable">
+                                    <div class="th-content">
+                                        <span>Público-Alvo</span>
+                                        <button type="button" id="btn-drop-publico" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-publico')">
+                                            <i data-lucide="chevron-down"></i>
+                                        </button>
+                                    </div>
+                                    <div id="dropdown-publico" class="th-dropdown hidden"></div>
+                                </th>
+
+                                <th>Qtd. Elegível</th>
+                                <th>Custo Base</th>
+                                <th>Reajuste</th>
+                                <th>Orçamento Previsto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-eventos"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL PARA NOVA META PERSONALIZADA -->
+    <div id="modal-meta" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="card-header">
+                <h3>Cadastrar Indicador Personalizado</h3>
+                <button type="button" class="btn-icon" onclick="fecharModalMeta()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="form-group">
+                <label>Nome do Indicador</label>
+                <input type="text" id="novo-indicador-nome" placeholder="Ex: Turnover Voluntário (%)">
+            </div>
+            <div class="form-group">
+                <label>Direção da Meta</label>
+                <select id="novo-indicador-direcao">
+                    <option value="true">Menor é Melhor (Ex: Tempo, Custo, Turnover)</option>
+                    <option value="false">Maior é Melhor (Ex: Taxa de Aceite, Retenção)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Valores dos 12 meses anteriores (separados por vírgula)</label>
+                <input type="text" id="novo-indicador-valores" value="4.2, 4.0, 3.8, 4.5, 3.9, 3.5, 3.4, 3.6, 3.2, 3.1, 3.0, 2.9">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" onclick="fecharModalMeta()">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarNovaMeta()">Calcular e Salvar</button>
+            </div>
+        </div>
+    </div>
 
     <script src="app.js"></script>
 </body>
