@@ -149,6 +149,10 @@ namespace DesafioSprint4RH.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("Perfil")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<string>("SenhaHash")
                         .IsRequired()
                         .HasColumnType("longtext");

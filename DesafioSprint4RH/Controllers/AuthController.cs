@@ -1,12 +1,6 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
-using DesafioSprint4RH.DTOs;
-using DesafioSprint4RH.Entities;
-using DesafioSprint4RH.Repositories;
+﻿using DesafioSprint4RH.DTOs;
+using DesafioSprint4RH.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
 
 namespace DesafioSprint4RH.Controllers;
 
@@ -14,60 +8,30 @@ namespace DesafioSprint4RH.Controllers;
 [Route("api/[controller]")]
 public class AuthController : ControllerBase
 {
-    private readonly IUsuarioRepository _usuarioRepository;
-    private readonly IConfiguration _config;
+    private readonly IAuthService _authService;
 
-    public AuthController(IUsuarioRepository usuarioRepository, IConfiguration config)
+    public AuthController(IAuthService authService)
     {
-        _usuarioRepository = usuarioRepository;
-        _config = config;
-    }
-
-    private static string GerarHash(string senha)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(senha));
-        return Convert.ToBase64String(bytes);
+        _authService = authService;
     }
 
     [HttpPost("registrar")]
     public async Task<IActionResult> Registrar([FromBody] RegistroRequest request)
     {
-        if (await _usuarioRepository.EmailExisteAsync(request.Email))
-            return BadRequest(new { mensagem = "E-mail já cadastrado." });
+        var (sucesso, mensagem) = await _authService.RegistrarAsync(request);
+        if (!sucesso)
+            return BadRequest(new { mensagem });
 
-        var usuario = new Usuario
-        {
-            Nome = request.Nome,
-            Email = request.Email,
-            SenhaHash = GerarHash(request.Senha)
-        };
-
-        await _usuarioRepository.AdicionarAsync(usuario);
-        return Ok(new { mensagem = "Analista cadastrado com sucesso." });
+        return Ok(new { mensagem });
     }
 
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        var senhaHash = GerarHash(request.Senha);
-        var usuario = await _usuarioRepository.ObterPorEmailESenhaAsync(request.Email, senhaHash);
-        if (usuario == null)
+        var response = await _authService.LoginAsync(request);
+        if (response == null)
             return Unauthorized(new { mensagem = "E-mail ou senha inválidos." });
 
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(_config["Jwt:Key"] ?? "ChaveSecretaSuperSeguraRHPlanner2026!");
-        var tokenDescriptor = new SecurityTokenDescriptor
-        {
-            Subject = new ClaimsIdentity(new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-                new Claim(ClaimTypes.Email, usuario.Email)
-            }),
-            Expires = DateTime.UtcNow.AddHours(4),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
-        };
-
-        var token = tokenHandler.CreateToken(tokenDescriptor);
-        return Ok(new AuthResponse(tokenHandler.WriteToken(token), usuario.Nome, usuario.Email));
+        return Ok(response);
     }
 }

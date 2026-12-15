@@ -15,9 +15,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-// Injeção de Dependência: Repositories e Services (via Interfaces)
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IPlanejamentoRepository, PlanejamentoRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddHttpClient<IPlanejamentoService, PlanejamentoService>();
 
 var jwtKey = Encoding.ASCII.GetBytes(builder.Configuration["Jwt:Key"] ?? "ChaveSecretaSuperSeguraRHPlanner2026!");
@@ -73,17 +73,31 @@ app.MapControllers();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var hash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes("123456")));
+
     if (!db.Usuarios.Any(u => u.Email == "analista@empresa.com"))
     {
-        var hash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes("123456")));
         db.Usuarios.Add(new Usuario
         {
             Nome = "Analista RH",
             Email = "analista@empresa.com",
-            SenhaHash = hash
+            SenhaHash = hash,
+            Perfil = "Analista"
         });
-        db.SaveChanges();
     }
+
+    if (!db.Usuarios.Any(u => u.Email == "gestor@empresa.com"))
+    {
+        db.Usuarios.Add(new Usuario
+        {
+            Nome = "Gestor Executivo RH",
+            Email = "gestor@empresa.com",
+            SenhaHash = hash,
+            Perfil = "Admin"
+        });
+    }
+
+    db.SaveChanges();
 }
 
 app.Run();

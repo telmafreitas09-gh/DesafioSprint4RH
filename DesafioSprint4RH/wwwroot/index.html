@@ -10,6 +10,14 @@
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+                var preencherCredencialPerfil, login, registrar, sair, enviarPlanilhaExcel,
+                    sincronizarColaboradores, simularIndicadores, abrirModalMeta,
+                    gerarOrcamentoEventos, limparFiltrosEventos, toggleDropdown,
+                    carregarConsolidadoGestor, avaliarTetoGestor, fecharModalMeta,
+                    salvarNovaMeta, aprovarMeta, selecionarEvento, selecionarMes, selecionarPublico,
+                    limparColaboradores, excluirIndicador;
+    </script>
 </head>
 <body>
     <div id="toast-container"></div>
@@ -22,19 +30,27 @@
                 <span>RH Planner Pro</span>
             </div>
             <h1>Planejamento Estratégico de Pessoas</h1>
-            <p class="subtitle">Gestão de metas de R&S e projeção orçamentária anual.</p>
+            <p class="subtitle">Acesso integrado para Analistas de RH e Gestor Executivo.</p>
 
             <div class="form-group">
-                <label>Nome do Analista (apenas para novo cadastro)</label>
+                <label>Acesso Rápido (Perfil)</label>
+                <select id="atalho-perfil" onchange="preencherCredencialPerfil()">
+                    <option value="analista">Analista de RH (analista@empresa.com)</option>
+                    <option value="gestor">Gestor-Admin (gestor@empresa.com)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Nome (apenas para novo cadastro)</label>
                 <input type="text" id="nome" placeholder="Ex: Ana Paula Silva">
             </div>
             <div class="form-group">
                 <label>E-mail Corporativo</label>
-                <input type="email" id="email" value="analista@empresa.com" placeholder="analista@empresa.com">
+                <input type="email" id="email" value="analista@empresa.com">
             </div>
             <div class="form-group">
                 <label>Senha de Acesso</label>
-                <input type="password" id="senha" value="123456" placeholder="••••••">
+                <input type="password" id="senha" value="123456">
             </div>
 
             <div class="auth-actions">
@@ -42,7 +58,7 @@
                     <i data-lucide="log-in"></i> Acessar Plataforma
                 </button>
                 <button type="button" class="btn btn-ghost w-full" onclick="registrar()">
-                    <i data-lucide="user-plus"></i> Criar Conta de Analista
+                    <i data-lucide="user-plus"></i> Criar Nova Conta
                 </button>
             </div>
         </div>
@@ -55,15 +71,12 @@
                 <div class="logo-icon"><i data-lucide="layers"></i></div>
                 <div>
                     <strong>RH Planner</strong>
-                    <span>People Analytics</span>
+                    <span id="badge-perfil-sidebar">People Analytics</span>
                 </div>
             </div>
 
             <nav class="sidebar-nav">
                 <a href="#" class="nav-item active"><i data-lucide="layout-dashboard"></i> Visão Geral</a>
-                <a href="#secao-graficos" class="nav-item"><i data-lucide="trending-up"></i> Metas R&S</a>
-                <a href="#secao-eventos" class="nav-item"><i data-lucide="calendar-days"></i> Calendário & Custos</a>
-                <a href="/swagger" target="_blank" class="nav-item"><i data-lucide="code-2"></i> API Swagger</a>
             </nav>
 
             <div class="sidebar-footer">
@@ -76,154 +89,235 @@
         </aside>
 
         <main class="main-content">
-            <header class="topbar">
-                <div>
-                    <h2>Dashboard Executivo de RH</h2>
-                    <p>Projeção de Indicadores de R&S & Orçamento de Eventos Internos</p>
-                </div>
-                <div class="topbar-actions">
-                    <button type="button" class="btn btn-secondary" onclick="sincronizarColaboradores()">
-                        <i data-lucide="users"></i> 1. Importar Colaboradores
-                    </button>
-                    <button type="button" class="btn btn-secondary" onclick="simularIndicadores()">
-                        <i data-lucide="target"></i> 2. Simular Metas R&S
-                    </button>
-                    <button type="button" class="btn btn-outline" onclick="abrirModalMeta()">
-                        <i data-lucide="plus"></i> Nova Meta
-                    </button>
-                </div>
-            </header>
-
-            <!-- BARRA DE PROJEÇÃO DE EVENTOS -->
-            <section class="card projection-bar">
-                <div class="projection-info">
-                    <div class="icon-box amber"><i data-lucide="sparkles"></i></div>
+            <!-- VISÃO DO ANALISTA -->
+            <div id="visao-analista">
+                <header class="topbar">
                     <div>
-                        <h4>Projeção Orçamentária dos 5 Eventos Anuais</h4>
-                        <p>Cruza automaticamente gênero e headcount ativo com o índice de reajuste.</p>
+                        <h2>Dashboard do Analista de RH</h2>
+                        <p>Importação Híbrida (Excel ou API), Metas R&S & Projeção Orçamentária</p>
                     </div>
-                </div>
-                <div class="projection-controls">
-                    <label for="reajuste">Reajuste (%):</label>
-                    <div class="input-suffix">
-                        <input type="number" id="reajuste" value="5" min="0" max="100">
-                        <span>%</span>
-                    </div>
-                    <button type="button" class="btn btn-primary" onclick="gerarOrcamentoEventos()">
-                        <i data-lucide="calculator"></i> 3. Calcular Orçamento
-                    </button>
-                </div>
-            </section>
+                    <div class="topbar-actions">
+                        <input type="file" id="input-excel" accept=".xlsx" class="hidden" onchange="enviarPlanilhaExcel()">
 
-            <!-- CARDS KPI -->
-            <section class="kpis">
-                <div class="card kpi-card">
-                    <div class="kpi-header">
-                        <span>Indicadores de R&S</span>
-                        <div class="kpi-icon blue"><i data-lucide="gauge"></i></div>
+                        <button type="button" class="btn btn-outline" onclick="document.getElementById('input-excel').click()">
+                            <i data-lucide="file-spreadsheet"></i> 1A. Importar Excel (.xlsx)
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="sincronizarColaboradores()">
+                            <i data-lucide="cloud-download"></i> 1B. Importar API
+                        </button>
+                        <button type="button" class="btn btn-ghost" onclick="limparColaboradores()" title="Limpar base de colaboradores">
+                            <i data-lucide="trash-2"></i> Limpar Base
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="simularIndicadores()">
+                            <i data-lucide="target"></i> 2. Simular Metas R&S
+                        </button>
+                        <button type="button" class="btn btn-outline" onclick="abrirModalMeta()">
+                            <i data-lucide="plus"></i> Nova Meta
+                        </button>
                     </div>
-                    <strong id="kpi-indicadores">0</strong>
-                    <small>Metas calculadas (Conservadora, Realista e Desafiadora)</small>
-                </div>
+                </header>
 
-                <div class="card kpi-card">
-                    <div class="kpi-header">
-                        <span>Eventos Calendarizados</span>
-                        <div class="kpi-icon purple"><i data-lucide="calendar-check"></i></div>
+                <section class="card projection-bar">
+                    <div class="projection-info">
+                        <div class="icon-box amber"><i data-lucide="sparkles"></i></div>
+                        <div>
+                            <h4>Projeção Orçamentária dos 5 Eventos Anuais</h4>
+                            <p>Cruza automaticamente gênero e headcount ativo (via Excel ou API) com o índice de reajuste.</p>
+                        </div>
                     </div>
-                    <strong id="kpi-eventos">0</strong>
-                    <small>Ações de endomarketing previstas no ano</small>
-                </div>
-
-                <div class="card kpi-card highlight">
-                    <div class="kpi-header">
-                        <span>Orçamento Anual Previsto</span>
-                        <div class="kpi-icon green"><i data-lucide="wallet"></i></div>
+                    <div class="projection-controls">
+                        <label for="reajuste">Reajuste Base (%):</label>
+                        <div class="input-suffix">
+                            <input type="number" id="reajuste" value="5" min="0" max="100">
+                            <span>%</span>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="gerarOrcamentoEventos()">
+                            <i data-lucide="calculator"></i> 3. Calcular Orçamento
+                        </button>
                     </div>
-                    <strong id="kpi-orcamento">R$ 0,00</strong>
-                    <small>Investimento total consolidado com reajuste</small>
-                </div>
-            </section>
+                </section>
 
-            <!-- GRÁFICOS -->
-            <section id="secao-graficos" class="charts">
-                <div class="card">
+                <section class="kpis">
+                    <div class="card kpi-card">
+                        <div class="kpi-header"><span>Indicadores de R&S</span><div class="kpi-icon blue"><i data-lucide="gauge"></i></div></div>
+                        <strong id="kpi-indicadores">0</strong>
+                        <small>Metas enviadas para consolidação</small>
+                    </div>
+                    <div class="card kpi-card">
+                        <div class="kpi-header"><span>Cenário Moderado (+3%)</span><div class="kpi-icon purple"><i data-lucide="trending-up"></i></div></div>
+                        <strong id="kpi-cenario-moderado">R$ 0,00</strong>
+                        <small>Margem de segurança contra inflação</small>
+                    </div>
+                    <div class="card kpi-card highlight">
+                        <div class="kpi-header"><span>Orçamento Base Previsto</span><div class="kpi-icon green"><i data-lucide="wallet"></i></div></div>
+                        <strong id="kpi-orcamento">R$ 0,00</strong>
+                        <small>Cenário Expansão (+10% equipe): <b id="kpi-cenario-expansao">R$ 0,00</b></small>
+                    </div>
+                </section>
+
+                <section id="secao-graficos" class="charts">
+                    <div class="card">
+                        <div class="card-header"><h3>Comparativo de Metas R&S</h3><span class="badge blue">Histórico vs. Projeção</span></div>
+                        <div class="chart-container"><canvas id="graficoMetas"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3>Distribuição Orçamentária por Evento</h3><span class="badge amber">Em Reais (R$)</span></div>
+                        <div class="chart-container"><canvas id="graficoEventos"></canvas></div>
+                    </div>
+                </section>
+
+                <section class="card">
                     <div class="card-header">
-                        <h3>Comparativo de Metas R&S</h3>
-                        <span class="badge blue">Histórico vs. Projeção</span>
+                        <h3>Metas de R&S Cadastradas</h3>
+                        <span class="badge blue">Gestão de Indicadores</span>
                     </div>
-                    <div class="chart-container">
-                        <canvas id="graficoMetas"></canvas>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Indicador</th>
+                                    <th>Média Anterior</th>
+                                    <th>Conservadora</th>
+                                    <th>Realista</th>
+                                    <th>Desafiadora</th>
+                                    <th>Status Gestor</th>
+                                    <th>Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-analista-metas"></tbody>
+                        </table>
                     </div>
-                </div>
+                </section>
 
-                <div class="card">
+                <section id="secao-eventos" class="card">
                     <div class="card-header">
-                        <h3>Distribuição Orçamentária por Evento</h3>
-                        <span class="badge amber">Em Reais (R$)</span>
+                        <div>
+                            <h3>Detalhamento dos Eventos Internos</h3>
+                            <small class="text-muted">Ordenado por mês. Clique na seta das colunas para filtrar.</small>
+                        </div>
+                        <button type="button" id="btn-limpar-filtros" class="btn btn-ghost hidden" onclick="limparFiltrosEventos()">
+                            <i data-lucide="filter-x"></i> Limpar Filtros
+                        </button>
                     </div>
-                    <div class="chart-container">
-                        <canvas id="graficoEventos"></canvas>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th class="th-filterable">
+                                        <div class="th-content"><span>Evento</span><button type="button" id="btn-drop-evento" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-evento')"><i data-lucide="chevron-down"></i></button></div>
+                                        <div id="dropdown-evento" class="th-dropdown hidden"></div>
+                                    </th>
+                                    <th class="th-filterable">
+                                        <div class="th-content"><span>Mês</span><button type="button" id="btn-drop-mes" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-mes')"><i data-lucide="chevron-down"></i></button></div>
+                                        <div id="dropdown-mes" class="th-dropdown hidden"></div>
+                                    </th>
+                                    <th class="th-filterable">
+                                        <div class="th-content"><span>Público-Alvo</span><button type="button" id="btn-drop-publico" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-publico')"><i data-lucide="chevron-down"></i></button></div>
+                                        <div id="dropdown-publico" class="th-dropdown hidden"></div>
+                                    </th>
+                                    <th>Qtd. Elegível</th>
+                                    <th>Custo Base</th>
+                                    <th>Reajuste</th>
+                                    <th>Orçamento Previsto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-eventos"></tbody>
+                        </table>
                     </div>
-                </div>
-            </section>
+                </section>
+            </div>
 
-            <!-- TABELA DE EVENTOS COM FILTRO SUSPENSO NAS COLUNAS -->
-            <section id="secao-eventos" class="card">
-                <div class="card-header">
+            <!-- VISÃO EXCLUSIVA DO GESTOR-ADMIN -->
+            <div id="visao-gestor" class="hidden">
+                <header class="topbar">
                     <div>
-                        <h3>Detalhamento dos Eventos Internos</h3>
-                        <small class="text-muted">Ordenado por mês. Clique na seta das colunas para filtrar.</small>
+                        <h2>Painel Executivo — Gestor-Admin</h2>
+                        <p>Consolidação Geral, Simulador de Teto Orçamentário & Homologação de Metas</p>
                     </div>
-                    <button type="button" id="btn-limpar-filtros" class="btn btn-ghost hidden" onclick="limparFiltrosEventos()">
-                        <i data-lucide="filter-x"></i> Limpar Filtros
+                    <button type="button" class="btn btn-primary" onclick="carregarConsolidadoGestor()">
+                        <i data-lucide="refresh-cw"></i> Atualizar Consolidação
                     </button>
-                </div>
+                </header>
 
-                <div class="table-responsive">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th class="th-filterable">
-                                    <div class="th-content">
-                                        <span>Evento</span>
-                                        <button type="button" id="btn-drop-evento" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-evento')">
-                                            <i data-lucide="chevron-down"></i>
-                                        </button>
-                                    </div>
-                                    <div id="dropdown-evento" class="th-dropdown hidden"></div>
-                                </th>
+                <section class="card projection-bar">
+                    <div class="projection-info">
+                        <div class="icon-box amber"><i data-lucide="sliders-horizontal"></i></div>
+                        <div>
+                            <h4>Simulador Executivo de Teto Orçamentário</h4>
+                            <p>Ajuste o teto aprovado pela diretoria para verificar a viabilidade do orçamento consolidado.</p>
+                        </div>
+                    </div>
+                    <div class="projection-controls" style="flex-wrap: wrap;">
+                        <label for="teto-orcamento">Teto Aprovado (R$):</label>
+                        <input type="number" id="teto-orcamento" value="30000" step="1000" oninput="avaliarTetoGestor()" style="width: 140px; font-weight: 700;">
+                        <span id="status-teto-badge" class="badge green">Dentro do Teto</span>
+                    </div>
+                </section>
 
-                                <th class="th-filterable">
-                                    <div class="th-content">
-                                        <span>Mês</span>
-                                        <button type="button" id="btn-drop-mes" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-mes')">
-                                            <i data-lucide="chevron-down"></i>
-                                        </button>
-                                    </div>
-                                    <div id="dropdown-mes" class="th-dropdown hidden"></div>
-                                </th>
+                <section class="kpis">
+                    <div class="card kpi-card">
+                        <div class="kpi-header"><span>Analistas Ativas</span><div class="kpi-icon blue"><i data-lucide="users"></i></div></div>
+                        <strong id="gestor-kpi-analistas">0</strong>
+                        <small>Equipe de RH enviando planejamentos</small>
+                    </div>
+                    <div class="card kpi-card">
+                        <div class="kpi-header"><span>Headcount Mapeado</span><div class="kpi-icon purple"><i data-lucide="user-check"></i></div></div>
+                        <strong id="gestor-kpi-colaboradores">0</strong>
+                        <small>Total de colaboradores (Excel + API)</small>
+                    </div>
+                    <div class="card kpi-card highlight">
+                        <div class="kpi-header"><span>Orçamento Global Consolidado</span><div class="kpi-icon green"><i data-lucide="landmark"></i></div></div>
+                        <strong id="gestor-kpi-orcamento">R$ 0,00</strong>
+                        <small id="gestor-diferenca-teto">Saldo disponível em relação ao teto</small>
+                    </div>
+                </section>
 
-                                <th class="th-filterable">
-                                    <div class="th-content">
-                                        <span>Público-Alvo</span>
-                                        <button type="button" id="btn-drop-publico" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-publico')">
-                                            <i data-lucide="chevron-down"></i>
-                                        </button>
-                                    </div>
-                                    <div id="dropdown-publico" class="th-dropdown hidden"></div>
-                                </th>
+                <section class="card">
+                    <div class="card-header">
+                        <h3>Consolidação & Aprovação de Metas de R&S</h3>
+                        <span class="badge blue">Aprovação Executiva</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Analista</th>
+                                    <th>Indicador</th>
+                                    <th>Média Anterior</th>
+                                    <th>Conservadora</th>
+                                    <th>Realista</th>
+                                    <th>Desafiadora</th>
+                                    <th>Meta Oficial Aprovada</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-gestor-metas"></tbody>
+                        </table>
+                    </div>
+                </section>
 
-                                <th>Qtd. Elegível</th>
-                                <th>Custo Base</th>
-                                <th>Reajuste</th>
-                                <th>Orçamento Previsto</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabela-eventos"></tbody>
-                    </table>
-                </div>
-            </section>
+                <section class="card">
+                    <div class="card-header">
+                        <h3>Eventos Consolidados por Analista e Mês</h3>
+                        <span class="badge green">Visão Orçamentária</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Analista</th>
+                                    <th>Mês</th>
+                                    <th>Evento</th>
+                                    <th>Público-Alvo</th>
+                                    <th>Qtd. Elegível</th>
+                                    <th>Orçamento Previsto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-gestor-eventos"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
         </main>
     </div>
 
