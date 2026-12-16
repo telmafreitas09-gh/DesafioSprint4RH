@@ -1,10 +1,11 @@
-﻿using DesafioSprint4RH.Entities;
+﻿using Sprint4RH.Models;
 
-namespace DesafioSprint4RH.Repositories;
-
-public interface IUsuarioRepository
+namespace Sprint4RH.Repositories
 {
-    Task<bool> EmailExisteAsync(string email);
-    Task<Usuario?> ObterPorEmailESenhaAsync(string email, string senhaHash);
-    Task AdicionarAsync(Usuario usuario);
+    public interface IUsuarioRepository
+    {
+        Task<Usuario?> ObterPorEmailAsync(string email);
+        Task<bool> EmailExisteAsync(string email);
+        Task AdicionarAsync(Usuario usuario);
+    }
 }

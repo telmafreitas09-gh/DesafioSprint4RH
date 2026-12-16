@@ -1,73 +1,74 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
-using DesafioSprint4RH.DTOs;
-using DesafioSprint4RH.Entities;
-using DesafioSprint4RH.Repositories;
-using Microsoft.IdentityModel.Tokens;
+using Sprint4RH.DTOs;
+using Sprint4RH.Models;
+using Sprint4RH.Repositories;
 
-namespace DesafioSprint4RH.Services;
-
-public class AuthService : IAuthService
+namespace Sprint4RH.Services
 {
-    private readonly IUsuarioRepository _usuarioRepository;
-    private readonly IConfiguration _config;
-
-    public AuthService(IUsuarioRepository usuarioRepository, IConfiguration config)
+    public class AuthService
     {
-        _usuarioRepository = usuarioRepository;
-        _config = config;
-    }
+        private readonly IUsuarioRepository _usuarioRepo;
+        private readonly TokenService _tokenService;
 
-    private static string GerarHash(string senha)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(senha));
-        return Convert.ToBase64String(bytes);
-    }
-
-    public async Task<(bool Sucesso, string Mensagem)> RegistrarAsync(RegistroRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Senha))
-            return (false, "E-mail e senha são obrigatórios.");
-
-        if (await _usuarioRepository.EmailExisteAsync(request.Email.Trim().ToLower()))
-            return (false, "E-mail já cadastrado.");
-
-        var usuario = new Usuario
+        public AuthService(IUsuarioRepository usuarioRepo, TokenService tokenService)
         {
-            Nome = string.IsNullOrWhiteSpace(request.Nome) ? "Colaborador RH" : request.Nome.Trim(),
-            Email = request.Email.Trim().ToLower(),
-            SenhaHash = GerarHash(request.Senha),
-            Perfil = request.Perfil == "Admin" ? "Admin" : "Analista"
-        };
+            _usuarioRepo = usuarioRepo;
+            _tokenService = tokenService;
+        }
 
-        await _usuarioRepository.AdicionarAsync(usuario);
-        return (true, $"{usuario.Perfil} cadastrado com sucesso.");
-    }
-
-    public async Task<AuthResponse?> LoginAsync(LoginRequest request)
-    {
-        var senhaHash = GerarHash(request.Senha);
-        var usuario = await _usuarioRepository.ObterPorEmailESenhaAsync(request.Email.Trim().ToLower(), senhaHash);
-        if (usuario == null)
-            return null;
-
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(_config["Jwt:Key"] ?? "ChaveSecretaSuperSeguraRHPlanner2026!");
-        var tokenDescriptor = new SecurityTokenDescriptor
+        public async Task<AuthResponse> RegistrarAsync(RegistrarUsuarioRequest request)
         {
-            Subject = new ClaimsIdentity(new[]
+            var emailNormalizado = request.Email.Trim().ToLower();
+            if (await _usuarioRepo.EmailExisteAsync(emailNormalizado))
+                throw new InvalidOperationException("Já existe um usuário cadastrado com este e-mail.");
+
+            var perfilValido = request.Perfil.Equals("Gestor", StringComparison.OrdinalIgnoreCase)
+                ? "Gestor"
+                : "Analista";
+
+            var usuario = new Usuario
             {
-                new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-                new Claim(ClaimTypes.Email, usuario.Email),
-                new Claim(ClaimTypes.Role, usuario.Perfil)
-            }),
-            Expires = DateTime.UtcNow.AddHours(4),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
-        };
+                Nome = request.Nome.Trim(),
+                Email = emailNormalizado,
+                SenhaHash = GerarHash(request.Senha),
+                Perfil = perfilValido
+            };
 
-        var token = tokenHandler.CreateToken(tokenDescriptor);
-        return new AuthResponse(tokenHandler.WriteToken(token), usuario.Nome, usuario.Email, usuario.Perfil);
+            await _usuarioRepo.AdicionarAsync(usuario);
+            var (token, expiracao) = _tokenService.GerarToken(usuario);
+
+            return new AuthResponse
+            {
+                Token = token,
+                Expiracao = expiracao,
+                Id = usuario.Id,
+                Nome = usuario.Nome,
+                Email = usuario.Email,
+                Perfil = usuario.Perfil
+            };
+        }
+
+        public async Task<AuthResponse> LoginAsync(LoginRequest request)
+        {
+            var usuario = await _usuarioRepo.ObterPorEmailAsync(request.Email.Trim().ToLower());
+            if (usuario == null || usuario.SenhaHash != GerarHash(request.Senha))
+                throw new UnauthorizedAccessException("E-mail ou senha inválidos.");
+
+            var (token, expiracao) = _tokenService.GerarToken(usuario);
+
+            return new AuthResponse
+            {
+                Token = token,
+                Expiracao = expiracao,
+                Id = usuario.Id,
+                Nome = usuario.Nome,
+                Email = usuario.Email,
+                Perfil = usuario.Perfil
+            };
+        }
+
+        private static string GerarHash(string senha) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(senha)));
     }
 }

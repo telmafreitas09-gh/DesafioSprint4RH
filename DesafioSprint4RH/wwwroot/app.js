@@ -1,479 +1,355 @@
-﻿let token = "";
-let perfilUsuario = "Analista";
-let chartMetas = null;
-let chartEventos = null;
-let listaEventosGlobal = [];
-let orcamentoGlobalGestorAtual = 0;
+﻿let token = localStorage.getItem('rh_token') || '';
+let usuarioAtual = JSON.parse(localStorage.getItem('rh_user') || 'null');
+let chartAreasInstance = null;
+let chartContratosInstance = null;
 
-let filtroEvento = "TODOS";
-let filtroMes = 0;
-let filtroPublico = "TODOS";
-
-const nomesMeses = ["", "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-
-document.addEventListener("DOMContentLoaded", () => {
-    if (window.lucide) lucide.createIcons();
-    document.addEventListener("click", () => {
-        document.querySelectorAll(".th-dropdown").forEach(d => d.classList.add("hidden"));
-    });
+document.addEventListener('DOMContentLoaded', () => {
+    if (token && usuarioAtual) {
+        iniciarSessao();
+    }
 });
 
-function preencherCredencialPerfil() {
-    const sel = document.getElementById("atalho-perfil").value;
-    document.getElementById("email").value = sel === "gestor" ? "gestor@empresa.com" : "analista@empresa.com";
-    document.getElementById("senha").value = "123456";
+function preencherLogin(email, senha) {
+    document.getElementById('login-email').value = email;
+    document.getElementById('login-senha').value = senha;
 }
 
-function notificar(mensagem, tipo = "info") {
-    const container = document.getElementById("toast-container");
-    const toast = document.createElement("div");
-    toast.className = `toast ${tipo}`;
-    toast.innerText = mensagem;
-    container.appendChild(toast);
-    setTimeout(() => toast.remove(), 4000);
+function mostrarToast(msg, isError = false) {
+    const toast = document.getElementById('global-toast');
+    toast.textContent = msg;
+    toast.className = isError ? 'toast error' : 'toast';
+    setTimeout(() => toast.classList.add('hidden'), 4200);
 }
 
-async function registrar() {
-    const sel = document.getElementById("atalho-perfil").value;
-    const body = {
-        nome: document.getElementById("nome").value || (sel === "gestor" ? "Gestor RH" : "Analista RH"),
-        email: document.getElementById("email").value,
-        senha: document.getElementById("senha").value,
-        perfil: sel === "gestor" ? "Admin" : "Analista"
+async function apiFetch(url, options = {}) {
+    const headers = {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        ...(options.headers || {})
     };
-    const res = await fetch("/api/auth/registrar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-    });
-    const data = await res.json();
-    notificar(data.mensagem || "Cadastrado com sucesso!", res.ok ? "success" : "error");
-}
-
-async function login() {
-    const body = {
-        email: document.getElementById("email").value,
-        senha: document.getElementById("senha").value
-    };
-    const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-    });
-    if (!res.ok) return notificar("E-mail ou senha inválidos.", "error");
-
-    const data = await res.json();
-    token = data.token;
-    perfilUsuario = data.perfil || "Analista";
-
-    document.getElementById("auth-box").classList.add("hidden");
-    document.getElementById("dashboard").classList.remove("hidden");
-    document.getElementById("badge-perfil-sidebar").innerText = perfilUsuario === "Admin" ? "Gestor-Admin" : "Analista RH";
-
-    if (perfilUsuario === "Admin") {
-        document.getElementById("visao-analista").classList.add("hidden");
-        document.getElementById("visao-gestor").classList.remove("hidden");
-        notificar(`Bem-vindo, ${data.nome} (Modo Consolidação)!`, "success");
-        carregarConsolidadoGestor();
-    } else {
-        document.getElementById("visao-gestor").classList.add("hidden");
-        document.getElementById("visao-analista").classList.remove("hidden");
-        notificar(`Bem-vinda, ${data.nome}!`, "success");
-        carregarResumo();
+    const resp = await fetch(url, { ...options, headers });
+    if (resp.status === 204) return null;
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+        throw new Error(data.erro || `Erro HTTP ${resp.status}`);
     }
-
-    if (window.lucide) lucide.createIcons();
+    return data;
 }
 
-function sair() {
-    token = "";
-    listaEventosGlobal = [];
-    document.getElementById("dashboard").classList.add("hidden");
-    document.getElementById("auth-box").classList.remove("hidden");
-}
-
-// --- UPLOAD E LIMPEZA DE COLABORADORES ---
-async function enviarPlanilhaExcel() {
-    const input = document.getElementById("input-excel");
-    if (!input.files || input.files.length === 0) return;
-
-    const formData = new FormData();
-    formData.append("arquivo", input.files[0]);
-
-    notificar("Lendo planilha Excel...", "info");
-    const res = await fetch("/api/planejamento/colaboradores/importar-excel", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${token}` },
-        body: formData
-    });
-
-    const data = await res.json();
-    input.value = "";
-    notificar(data.mensagem || "Erro ao importar Excel.", res.ok ? "success" : "error");
-}
-
-async function limparColaboradores() {
-    const res = await fetch("/api/planejamento/colaboradores/limpar", {
-        method: "DELETE",
-        headers: { "Authorization": `Bearer ${token}` }
-    });
-    const data = await res.json();
-    notificar(data.mensagem || "Base limpa.", res.ok ? "success" : "error");
-}
-
-// --- FLUXO DO GESTOR-ADMIN ---
-async function carregarConsolidadoGestor() {
-    const res = await fetch("/api/planejamento/gestor/consolidado", {
-        headers: { "Authorization": `Bearer ${token}` }
-    });
-    if (!res.ok) return notificar("Erro ao carregar dados consolidados.", "error");
-    const data = await res.json();
-
-    orcamentoGlobalGestorAtual = data.orcamentoGlobalConsolidado;
-
-    document.getElementById("gestor-kpi-analistas").innerText = data.totalAnalistas;
-    document.getElementById("gestor-kpi-colaboradores").innerText = data.totalColaboradoresBase;
-    document.getElementById("gestor-kpi-orcamento").innerText = orcamentoGlobalGestorAtual.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    avaliarTetoGestor();
-
-    const tbodyMetas = document.getElementById("tabela-gestor-metas");
-    tbodyMetas.innerHTML = data.metasTodasAnalistas.length === 0
-        ? `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:20px;">Nenhuma meta enviada pelas analistas ainda.</td></tr>`
-        : data.metasTodasAnalistas.map(m => `
-            <tr>
-                <td><span class="badge blue">${m.nomeAnalista}</span></td>
-                <td><strong>${m.nomeIndicador}</strong></td>
-                <td>${m.mediaAnoAnterior}</td>
-                <td>${m.metaConservadora}</td>
-                <td><strong>${m.metaRealistaSebrae}</strong></td>
-                <td>${m.metaDesafiadora}</td>
-                <td>
-                    <input type="number" step="0.01" id="aprov-${m.id}" value="${m.metaAprovada ?? m.metaRealistaSebrae}" style="width:110px; padding:6px 10px;">
-                </td>
-                <td style="display:flex; gap:6px;">
-                    <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:0.8rem;" onclick="aprovarMeta(${m.id})">
-                        ${m.metaAprovada !== null ? "Atualizar" : "Aprovar"}
-                    </button>
-                    <button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem; color:#ef4444;" onclick="excluirIndicador(${m.id}, true)">
-                        Excluir
-                    </button>
-                </td>
-            </tr>
-        `).join("");
-
-    const eventosOrdenados = [...data.eventosTodasAnalistas].sort((a, b) => a.mes - b.mes);
-    const tbodyEventos = document.getElementById("tabela-gestor-eventos");
-    tbodyEventos.innerHTML = eventosOrdenados.length === 0
-        ? `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:20px;">Nenhum orçamento projetado pelas analistas ainda.</td></tr>`
-        : eventosOrdenados.map(e => `
-            <tr>
-                <td><span class="badge amber">${e.nomeAnalista}</span></td>
-                <td>${nomesMeses[e.mes] || "Mês " + e.mes}</td>
-                <td><strong>${e.nomeEvento}</strong></td>
-                <td>${e.publicoAlvo}</td>
-                <td>${e.qtdPublicoCalculada} colab.</td>
-                <td><strong>${e.orcamentoTotalPrevisto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong></td>
-            </tr>
-        `).join("");
-}
-
-function avaliarTetoGestor() {
-    const teto = parseFloat(document.getElementById("teto-orcamento").value) || 0;
-    const badge = document.getElementById("status-teto-badge");
-    const info = document.getElementById("gestor-diferenca-teto");
-    const diff = teto - orcamentoGlobalGestorAtual;
-
-    if (diff >= 0) {
-        badge.className = "badge green";
-        badge.innerText = "Dentro do Teto";
-        info.innerText = `Saldo disponível: ${diff.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`;
-    } else {
-        badge.className = "badge pink";
-        badge.innerText = "Acima do Teto";
-        info.innerText = `Excedente de ${Math.abs(diff).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`;
-    }
-}
-
-async function aprovarMeta(id) {
-    const valorAprovado = parseFloat(document.getElementById(`aprov-${id}`).value);
-    if (isNaN(valorAprovado)) return notificar("Informe um valor válido.", "error");
-
-    const res = await fetch(`/api/planejamento/gestor/metas/${id}/aprovar`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-        body: JSON.stringify({ valorAprovado })
-    });
-    if (res.ok) {
-        notificar("Meta oficial aprovada e consolidada!", "success");
-        carregarConsolidadoGestor();
-    }
-}
-
-// --- FLUXO DA ANALISTA ---
-async function sincronizarColaboradores() {
-    notificar("Importando 50 colaboradores da API RandomUser...", "info");
-    const res = await fetch("/api/planejamento/colaboradores/sincronizar?quantidade=50", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${token}` }
-    });
-    const data = await res.json();
-    notificar(data.mensagem, res.ok ? "success" : "error");
-}
-
-async function simularIndicadores() {
-    const exemplos = [
-        { nomeIndicador: "Tempo Contratação (dias)", menorEMelhor: true, valoresMensais: [42, 40, 38, 45, 39, 36, 35, 37, 34, 33, 32, 30] },
-        { nomeIndicador: "Custo Contratação (R$)", menorEMelhor: true, valoresMensais: [1500, 1480, 1520, 1450, 1400, 1390, 1410, 1380, 1350, 1340, 1320, 1300] },
-        { nomeIndicador: "Taxa de Aceite (%)", menorEMelhor: false, valoresMensais: [78, 80, 79, 82, 85, 84, 86, 88, 87, 89, 90, 92] }
-    ];
-
-    for (const item of exemplos) {
-        await fetch("/api/planejamento/indicadores/calcular", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-            body: JSON.stringify(item)
+// AUTENTICAÇÃO
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById('auth-msg');
+    msgEl.classList.add('hidden');
+    try {
+        const res = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({
+                email: document.getElementById('login-email').value,
+                senha: document.getElementById('login-senha').value
+            })
         });
+        token = res.token;
+        usuarioAtual = res;
+        localStorage.setItem('rh_token', token);
+        localStorage.setItem('rh_user', JSON.stringify(res));
+        iniciarSessao();
+    } catch (err) {
+        msgEl.textContent = err.message;
+        msgEl.classList.remove('hidden');
     }
-    notificar("Metas de R&S enviadas para consolidação!", "success");
-    carregarResumo();
+});
+
+function logout() {
+    localStorage.removeItem('rh_token');
+    localStorage.removeItem('rh_user');
+    location.reload();
 }
 
-function abrirModalMeta() { document.getElementById("modal-meta").classList.remove("hidden"); }
-function fecharModalMeta() { document.getElementById("modal-meta").classList.add("hidden"); }
+function iniciarSessao() {
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('app-screen').classList.remove('hidden');
 
-async function salvarNovaMeta() {
-    const nome = document.getElementById("novo-indicador-nome").value;
-    const menorEMelhor = document.getElementById("novo-indicador-direcao").value === "true";
-    const valores = document.getElementById("novo-indicador-valores").value
-        .split(",").map(v => parseFloat(v.trim())).filter(v => !isNaN(v));
+    document.getElementById('user-nome').textContent = usuarioAtual.nome;
+    document.getElementById('user-role').textContent = `Visão ${usuarioAtual.perfil}`;
 
-    if (!nome || valores.length === 0) return notificar("Preencha o nome e os valores mensais.", "error");
+    const isGestor = usuarioAtual.perfil === 'Gestor';
 
-    const res = await fetch("/api/planejamento/indicadores/calcular", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-        body: JSON.stringify({ nomeIndicador: nome, menorEMelhor, valoresMensais: valores })
-    });
+    document.getElementById('nav-dashboard').classList.toggle('hidden', !isGestor);
+    document.getElementById('card-criar-escala').classList.toggle('hidden', !isGestor);
+    document.getElementById('card-criar-endo').classList.toggle('hidden', !isGestor);
 
-    if (!res.ok) {
-        const err = await res.json();
-        return notificar(err.mensagem || "Erro ao salvar meta.", "error");
-    }
-
-    fecharModalMeta();
-    notificar(`Meta "${nome}" adicionada!`, "success");
-    carregarResumo();
-}
-
-async function excluirIndicador(id, modoGestor = false) {
-    const res = await fetch(`/api/planejamento/indicadores/${id}`, {
-        method: "DELETE",
-        headers: { "Authorization": `Bearer ${token}` }
-    });
-    const data = await res.json();
-    notificar(data.mensagem || "Operação concluída.", res.ok ? "success" : "error");
-    if (res.ok) {
-        modoGestor ? carregarConsolidadoGestor() : carregarResumo();
+    if (isGestor) {
+        mudarAba('dashboard');
+    } else {
+        mudarAba('colaboradores');
     }
 }
 
-async function gerarOrcamentoEventos() {
-    const reajuste = document.getElementById("reajuste").value;
-    const res = await fetch(`/api/planejamento/eventos/gerar-orcamento?reajustePercentual=${reajuste}`, {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${token}` }
-    });
-    if (!res.ok) {
-        const err = await res.json();
-        return notificar(err.mensagem || "Erro ao calcular orçamento.", "error");
+function mudarAba(aba) {
+    document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+
+    document.getElementById(`tab-${aba}`).classList.remove('hidden');
+    const btn = document.querySelector(`.nav-item[data-tab="${aba}"]`);
+    if (btn) btn.classList.add('active');
+
+    const titulos = {
+        dashboard: ['Painel Executivo', 'Indicadores estratégicos de folha salarial, desempenho e quadro funcional'],
+        colaboradores: ['Gestão de Colaboradores', 'Cadastro integrado com BrasilAPI CEP e controle de acesso por perfil'],
+        escalas: ['Relatório e Gestão de Escalas', 'Regime 5x2 obrigatório a partir de 16/12/2026 com validação de feriados'],
+        endomarketing: ['Endomarketing e Cultura', 'Campanhas internas e engajamento da equipe']
+    };
+    document.getElementById('page-title').textContent = titulos[aba][0];
+    document.getElementById('page-subtitle').textContent = titulos[aba][1];
+
+    if (aba === 'dashboard') carregarDashboard();
+    if (aba === 'colaboradores') carregarColaboradores();
+    if (aba === 'escalas') { carregarEscalas(); carregarFeriados(); }
+    if (aba === 'endomarketing') carregarEndomarketing();
+}
+
+// PAINEL EXECUTIVO (GESTOR)
+async function carregarDashboard() {
+    try {
+        const d = await apiFetch('/api/funcionarios/dashboard-gestor');
+        document.getElementById('kpi-ativos').textContent = d.totalAtivos;
+        document.getElementById('kpi-folha').textContent = d.folhaSalarialTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('kpi-desempenho').textContent = `${d.mediaDesempenho.toFixed(1)} ⭐`;
+        document.getElementById('kpi-desligados').textContent = d.totalDesligados;
+
+        renderizarGraficos(d.funcionariosPorArea, d.funcionariosPorContrato);
+    } catch (err) {
+        mostrarToast(err.message, true);
     }
-    notificar(`Orçamento projetado com reajuste de ${reajuste}%!`, "success");
-    carregarResumo();
 }
 
-async function carregarResumo() {
-    const res = await fetch("/api/planejamento/resumo-anual", {
-        headers: { "Authorization": `Bearer ${token}` }
-    });
-    const data = await res.json();
+function renderizarGraficos(porArea, porContrato) {
+    if (chartAreasInstance) chartAreasInstance.destroy();
+    if (chartContratosInstance) chartContratosInstance.destroy();
 
-    listaEventosGlobal = [...data.eventos].sort((a, b) => a.mes - b.mes);
-
-    const base = data.orcamentoTotalEventos;
-    const moderado = base * 1.03;
-    const expansao = base * 1.10;
-
-    document.getElementById("kpi-indicadores").innerText = data.metas.length;
-    document.getElementById("kpi-orcamento").innerText = base.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    document.getElementById("kpi-cenario-moderado").innerText = moderado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    document.getElementById("kpi-cenario-expansao").innerText = expansao.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-
-    renderizarGraficoMetas(data.metas);
-    renderizarTabelaMetasAnalista(data.metas);
-    preencherMenusSuspensos();
-    aplicarFiltrosEventos();
-}
-
-function renderizarTabelaMetasAnalista(metas) {
-    const tbody = document.getElementById("tabela-analista-metas");
-    if (!tbody) return;
-
-    if (metas.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:20px;">Nenhuma meta cadastrada ainda.</td></tr>`;
-        return;
-    }
-
-    tbody.innerHTML = metas.map(m => `
-        <tr>
-            <td><strong>${m.nomeIndicador}</strong></td>
-            <td>${m.mediaAnoAnterior}</td>
-            <td>${m.metaConservadora}</td>
-            <td><strong>${m.metaRealistaSebrae}</strong></td>
-            <td>${m.metaDesafiadora}</td>
-            <td>${m.metaAprovada !== null ? `<span class="badge green">Aprovada: ${m.metaAprovada}</span>` : `<span class="badge amber">Pendente</span>`}</td>
-            <td>
-                <button type="button" class="btn btn-ghost" style="padding:6px 12px; font-size:0.8rem; color:#ef4444;" onclick="excluirIndicador(${m.id}, false)">
-                    Excluir
-                </button>
-            </td>
-        </tr>
-    `).join("");
-}
-
-function toggleDropdown(event, id) {
-    event.stopPropagation();
-    const alvo = document.getElementById(id);
-    const estavaOculto = alvo.classList.contains("hidden");
-    document.querySelectorAll(".th-dropdown").forEach(d => d.classList.add("hidden"));
-    if (estavaOculto) alvo.classList.remove("hidden");
-}
-
-function preencherMenusSuspensos() {
-    const dropEvento = document.getElementById("dropdown-evento");
-    const nomesUnicos = [...new Set(listaEventosGlobal.map(e => e.nomeEvento))];
-    dropEvento.innerHTML = `<button type="button" class="drop-item ${filtroEvento === 'TODOS' ? 'selected' : ''}" onclick="selecionarEvento('TODOS')">Todos os Eventos</button>` +
-        nomesUnicos.map(nome => `<button type="button" class="drop-item ${filtroEvento === nome ? 'selected' : ''}" onclick="selecionarEvento('${nome}')">${nome}</button>`).join("");
-
-    const dropMes = document.getElementById("dropdown-mes");
-    const mesesUnicos = [...new Set(listaEventosGlobal.map(e => e.mes))].sort((a, b) => a - b);
-    dropMes.innerHTML = `<button type="button" class="drop-item ${filtroMes === 0 ? 'selected' : ''}" onclick="selecionarMes(0)">Todos os Meses</button>` +
-        mesesUnicos.map(m => `<button type="button" class="drop-item ${filtroMes === m ? 'selected' : ''}" onclick="selecionarMes(${m})">${nomesMeses[m] || 'Mês ' + m}</button>`).join("");
-
-    const dropPublico = document.getElementById("dropdown-publico");
-    const publicosUnicos = [...new Set(listaEventosGlobal.map(e => e.publicoAlvo))];
-    dropPublico.innerHTML = `<button type="button" class="drop-item ${filtroPublico === 'TODOS' ? 'selected' : ''}" onclick="selecionarPublico('TODOS')">Todos os Públicos</button>` +
-        publicosUnicos.map(p => `<button type="button" class="drop-item ${filtroPublico === p ? 'selected' : ''}" onclick="selecionarPublico('${p}')">${p}</button>`).join("");
-}
-
-function selecionarEvento(valor) { filtroEvento = valor; atualizarEstadoFiltros(); }
-function selecionarMes(valor) { filtroMes = valor; atualizarEstadoFiltros(); }
-function selecionarPublico(valor) { filtroPublico = valor; atualizarEstadoFiltros(); }
-
-function limparFiltrosEventos() {
-    filtroEvento = "TODOS";
-    filtroMes = 0;
-    filtroPublico = "TODOS";
-    atualizarEstadoFiltros();
-}
-
-function atualizarEstadoFiltros() {
-    document.getElementById("btn-drop-evento").classList.toggle("active-filter", filtroEvento !== "TODOS");
-    document.getElementById("btn-drop-mes").classList.toggle("active-filter", filtroMes !== 0);
-    document.getElementById("btn-drop-publico").classList.toggle("active-filter", filtroPublico !== "TODOS");
-
-    const temFiltro = filtroEvento !== "TODOS" || filtroMes !== 0 || filtroPublico !== "TODOS";
-    document.getElementById("btn-limpar-filtros").classList.toggle("hidden", !temFiltro);
-
-    preencherMenusSuspensos();
-    aplicarFiltrosEventos();
-}
-
-function aplicarFiltrosEventos() {
-    const filtrados = listaEventosGlobal
-        .filter(e => {
-            const okEvento = filtroEvento === "TODOS" || e.nomeEvento === filtroEvento;
-            const okMes = filtroMes === 0 || e.mes === filtroMes;
-            const okPublico = filtroPublico === "TODOS" || e.publicoAlvo === filtroPublico;
-            return okEvento && okMes && okPublico;
-        })
-        .sort((a, b) => a.mes - b.mes);
-
-    renderizarTabelaEventos(filtrados);
-    renderizarGraficoEventos(filtrados);
-}
-
-function renderizarGraficoMetas(metas) {
-    const ctx = document.getElementById("graficoMetas");
-    if (chartMetas) chartMetas.destroy();
-
-    chartMetas = new Chart(ctx, {
-        type: "bar",
+    chartAreasInstance = new Chart(document.getElementById('chartAreas'), {
+        type: 'bar',
         data: {
-            labels: metas.map(m => m.nomeIndicador),
-            datasets: [
-                { label: "Média Anterior", data: metas.map(m => m.mediaAnoAnterior), backgroundColor: "#94a3b8", borderRadius: 6 },
-                { label: "Meta Realista (Recomendada)", data: metas.map(m => m.metaRealistaSebrae), backgroundColor: "#2563eb", borderRadius: 6 },
-                { label: "Meta Desafiadora", data: metas.map(m => m.metaDesafiadora), backgroundColor: "#10b981", borderRadius: 6 }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: "bottom" } },
-            scales: { y: { beginAtZero: true, grid: { color: "#f1f5f9" } }, x: { grid: { display: false } } }
-        }
-    });
-}
-
-function renderizarGraficoEventos(eventos) {
-    const ctx = document.getElementById("graficoEventos");
-    if (chartEventos) chartEventos.destroy();
-
-    chartEventos = new Chart(ctx, {
-        type: "bar",
-        data: {
-            labels: eventos.map(e => `${nomesMeses[e.mes]} - ${e.nomeEvento}`),
+            labels: Object.keys(porArea),
             datasets: [{
-                label: "Orçamento Previsto (R$)",
-                data: eventos.map(e => e.orcamentoTotalPrevisto),
-                backgroundColor: ["#ec4899", "#8b5cf6", "#f59e0b", "#3b82f6", "#10b981"],
+                label: 'Colaboradores Ativos',
+                data: Object.values(porArea),
+                backgroundColor: ['#1d4ed8', '#2563eb', '#3b82f6', '#0ea5e9', '#38bdf8'],
                 borderRadius: 8
             }]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        label: ctx => ctx.raw.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-                    }
-                }
-            },
-            scales: { y: { beginAtZero: true, grid: { color: "#f1f5f9" } }, x: { grid: { display: false } } }
-        }
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    chartContratosInstance = new Chart(document.getElementById('chartContratos'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(porContrato),
+            datasets: [{
+                data: Object.values(porContrato),
+                backgroundColor: ['#0a1938', '#2563eb', '#38bdf8']
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
     });
 }
 
-function renderizarTabelaEventos(eventos) {
-    const tbody = document.getElementById("tabela-eventos");
-    const badgeCor = { "Feminino": "pink", "Masculino": "blue", "Todos": "green" };
+// COLABORADORES
+async function carregarColaboradores() {
+    const isGestor = usuarioAtual.perfil === 'Gestor';
+    const endpoint = isGestor ? '/api/funcionarios/visao-gestor' : '/api/funcionarios/visao-analista';
+    document.getElementById('tag-visao-tabela').textContent = `Visão ${usuarioAtual.perfil}`;
 
-    if (eventos.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:24px;">Nenhum evento encontrado para o filtro selecionado.</td></tr>`;
-        return;
+    try {
+        const lista = await apiFetch(endpoint);
+        const thead = document.getElementById('thead-funcionarios');
+        const tbody = document.getElementById('tbody-funcionarios');
+
+        if (isGestor) {
+            thead.innerHTML = `<tr>
+                <th>Colaborador</th><th>Cargo / Área</th><th>Contrato</th>
+                <th>Salário Base</th><th>Custo Total (VT + VR)</th><th>Nota</th><th>Endereço (BrasilAPI)</th>
+            </tr>`;
+            tbody.innerHTML = lista.map(f => `<tr>
+                <td><strong>${f.nome}</strong><br><small>${f.email}</small></td>
+                <td>${f.cargo}<br><small>${f.area}</small></td>
+                <td>${f.tipoContrato}</td>
+                <td>${f.salarioBase.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+                <td><strong>${f.custoTotalMensal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong></td>
+                <td>${f.notaDesempenho.toFixed(1)} ⭐</td>
+                <td>${f.enderecoCompleto}</td>
+            </tr>`).join('');
+        } else {
+            thead.innerHTML = `<tr>
+                <th>Colaborador</th><th>E-mail</th><th>Cargo / Área</th><th>Contrato</th><th>Endereço (BrasilAPI)</th>
+            </tr>`;
+            tbody.innerHTML = lista.map(f => `<tr>
+                <td><strong>${f.nome}</strong></td>
+                <td>${f.email}</td>
+                <td>${f.cargo} • ${f.area}</td>
+                <td>${f.tipoContrato}</td>
+                <td>${f.enderecoCompleto}</td>
+            </tr>`).join('');
+        }
+    } catch (err) {
+        mostrarToast(err.message, true);
     }
+}
 
-    tbody.innerHTML = eventos.map(e => `
-        <tr>
-            <td><strong>${e.nomeEvento}</strong></td>
-            <td>${nomesMeses[e.mes] || "Mês " + e.mes}</td>
-            <td><span class="badge ${badgeCor[e.publicoAlvo] || 'amber'}">${e.publicoAlvo}</span></td>
-            <td>${e.qtdPublicoCalculada} colaboradores</td>
-            <td>${e.custoPerCapitaAnterior.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td>
-            <td>+${e.percentualReajuste}%</td>
-            <td><strong>${e.orcamentoTotalPrevisto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong></td>
-        </tr>
-    `).join("");
+document.getElementById('form-funcionario').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        await apiFetch('/api/funcionarios', {
+            method: 'POST',
+            body: JSON.stringify({
+                nome: document.getElementById('func-nome').value,
+                cpf: document.getElementById('func-cpf').value,
+                email: document.getElementById('func-email').value,
+                telefone: document.getElementById('func-telefone').value,
+                genero: document.getElementById('func-genero').value,
+                cargo: document.getElementById('func-cargo').value,
+                area: document.getElementById('func-area').value,
+                tipoContrato: document.getElementById('func-contrato').value,
+                salarioBase: parseFloat(document.getElementById('func-salario').value),
+                valeTransporte: parseFloat(document.getElementById('func-vt').value || 0),
+                valeRefeicao: parseFloat(document.getElementById('func-vr').value || 0),
+                dataContratacao: document.getElementById('func-data').value,
+                cep: document.getElementById('func-cep').value,
+                notaDesempenho: parseFloat(document.getElementById('func-nota').value || 5)
+            })
+        });
+        e.target.reset();
+        mostrarToast('Colaborador cadastrado com endereço validado via BrasilAPI!');
+        carregarColaboradores();
+    } catch (err) {
+        mostrarToast(err.message, true);
+    }
+});
+
+// ESCALAS E FERIADOS
+async function carregarEscalas() {
+    try {
+        if (usuarioAtual.perfil === 'Gestor') {
+            const funcs = await apiFetch('/api/funcionarios/visao-analista');
+            document.getElementById('escala-func-id').innerHTML = funcs
+                .map(f => `<option value="${f.id}">${f.nome} (${f.area})</option>`).join('');
+        }
+
+        const escalas = await apiFetch('/api/escalas');
+        document.getElementById('tbody-escalas').innerHTML = escalas.map(e => `<tr>
+            <td><strong>${e.funcionarioNome}</strong></td>
+            <td>${e.area}</td>
+            <td><span class="badge-5x2">${e.modeloEscala}</span></td>
+            <td>${e.dataInicioVigencia}</td>
+            <td>${e.diasFolga}</td>
+            <td>${e.observacaoFeriado}</td>
+        </tr>`).join('');
+    } catch (err) {
+        mostrarToast(err.message, true);
+    }
+}
+
+document.getElementById('form-escala').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        await apiFetch('/api/escalas', {
+            method: 'POST',
+            body: JSON.stringify({
+                funcionarioId: parseInt(document.getElementById('escala-func-id').value),
+                modeloEscala: document.getElementById('escala-modelo').value,
+                dataInicioVigencia: document.getElementById('escala-inicio').value,
+                diasFolga: document.getElementById('escala-folgas').value
+            })
+        });
+        mostrarToast('Escala registrada e validada com feriados da BrasilAPI!');
+        carregarEscalas();
+    } catch (err) {
+        mostrarToast(err.message, true);
+    }
+});
+
+async function carregarFeriados() {
+    const ano = document.getElementById('select-ano-feriado').value;
+    try {
+        const feriados = await apiFetch(`/api/feriados/${ano}`);
+        document.getElementById('lista-feriados').innerHTML = feriados.map(f => `
+            <div class="feriado-item">
+                <strong>${f.name}</strong>
+                <span>${f.date}</span>
+            </div>
+        `).join('');
+    } catch (err) {
+        mostrarToast('Erro ao consultar a BrasilAPI.', true);
+    }
+}
+
+// ENDOMARKETING
+async function carregarEndomarketing() {
+    try {
+        const acoes = await apiFetch('/api/endomarketing');
+        const isGestor = usuarioAtual.perfil === 'Gestor';
+        document.getElementById('grid-endomarketing').innerHTML = acoes.map(a => `
+            <div class="endo-card">
+                <div>
+                    <div class="card-header">
+                        <span class="badge-blue">${a.categoria} • Público: ${a.publicoAlvo}</span>
+                        <small>${new Date(a.dataAcao).toLocaleDateString('pt-BR')}</small>
+                    </div>
+                    <h4>${a.titulo}</h4>
+                    <p style="margin-top:8px">${a.descricao}</p>
+                </div>
+                <div class="endo-footer">
+                    <span>🤝 <strong>${a.participacoesConfirmadas}</strong> confirmações</span>
+                    <div style="display:flex; gap:6px">
+                        ${a.ativa ? `<button class="btn-sm btn-engage" onclick="participarAcao(${a.id})">Confirmar Presença</button>` : '<span class="badge-blue">Encerrada</span>'}
+                        ${(isGestor && a.ativa) ? `<button class="btn-sm btn-danger-soft" onclick="encerrarAcao(${a.id})">Encerrar</button>` : ''}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    } catch (err) {
+        mostrarToast(err.message, true);
+    }
+}
+
+document.getElementById('form-endo').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        await apiFetch('/api/endomarketing', {
+            method: 'POST',
+            body: JSON.stringify({
+                titulo: document.getElementById('endo-titulo').value,
+                categoria: document.getElementById('endo-categoria').value,
+                dataAcao: document.getElementById('endo-data').value,
+                publicoAlvo: document.getElementById('endo-publico').value,
+                descricao: document.getElementById('endo-descricao').value
+            })
+        });
+        e.target.reset();
+        mostrarToast('Ação de Endomarketing publicada!');
+        carregarEndomarketing();
+    } catch (err) {
+        mostrarToast(err.message, true);
+    }
+});
+
+async function participarAcao(id) {
+    try {
+        await apiFetch(`/api/endomarketing/${id}/participar`, { method: 'POST' });
+        mostrarToast('Participação confirmada!');
+        carregarEndomarketing();
+    } catch (err) {
+        mostrarToast(err.message, true);
+    }
+}
+
+async function encerrarAcao(id) {
+    try {
+        await apiFetch(`/api/endomarketing/${id}/encerrar`, { method: 'PATCH' });
+        mostrarToast('Campanha encerrada.');
+        carregarEndomarketing();
+    } catch (err) {
+        mostrarToast(err.message, true);
+    }
 }

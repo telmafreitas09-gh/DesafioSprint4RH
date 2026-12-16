@@ -1,37 +1,46 @@
-﻿using DesafioSprint4RH.DTOs;
-using DesafioSprint4RH.Services;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
+using Sprint4RH.DTOs;
+using Sprint4RH.Services;
 
-namespace DesafioSprint4RH.Controllers;
-
-[ApiController]
-[Route("api/[controller]")]
-public class AuthController : ControllerBase
+namespace Sprint4RH.Controllers
 {
-    private readonly IAuthService _authService;
-
-    public AuthController(IAuthService authService)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class AuthController : BaseApiController
     {
-        _authService = authService;
-    }
+        private readonly AuthService _authService;
 
-    [HttpPost("registrar")]
-    public async Task<IActionResult> Registrar([FromBody] RegistroRequest request)
-    {
-        var (sucesso, mensagem) = await _authService.RegistrarAsync(request);
-        if (!sucesso)
-            return BadRequest(new { mensagem });
+        public AuthController(AuthService authService)
+        {
+            _authService = authService;
+        }
 
-        return Ok(new { mensagem });
-    }
+        [HttpPost("registrar")]
+        public async Task<IActionResult> Registrar([FromBody] RegistrarUsuarioRequest request)
+        {
+            try
+            {
+                var resultado = await _authService.RegistrarAsync(request);
+                return Ok(resultado);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { erro = ex.Message });
+            }
+        }
 
-    [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequest request)
-    {
-        var response = await _authService.LoginAsync(request);
-        if (response == null)
-            return Unauthorized(new { mensagem = "E-mail ou senha inválidos." });
-
-        return Ok(response);
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginRequest request)
+        {
+            try
+            {
+                var resultado = await _authService.LoginAsync(request);
+                return Ok(resultado);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { erro = ex.Message });
+            }
+        }
     }
 }

@@ -1,353 +1,339 @@
 ﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RH Planner Pro | Inteligência em Metas e Orçamento</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GestãoRH Pro • Plataforma Corporativa de Recursos Humanos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-                var preencherCredencialPerfil, login, registrar, sair, enviarPlanilhaExcel,
-                    sincronizarColaboradores, simularIndicadores, abrirModalMeta,
-                    gerarOrcamentoEventos, limparFiltrosEventos, toggleDropdown,
-                    carregarConsolidadoGestor, avaliarTetoGestor, fecharModalMeta,
-                    salvarNovaMeta, aprovarMeta, selecionarEvento, selecionarMes, selecionarPublico,
-                    limparColaboradores, excluirIndicador;
-    </script>
+    <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-    <div id="toast-container"></div>
 
-    <!-- TELA DE LOGIN / CADASTRO -->
-    <div id="auth-box" class="auth-wrapper">
+    <!-- TELA DE ACESSO -->
+    <div id="auth-screen" class="auth-wrapper">
         <div class="auth-card">
-            <div class="brand-badge">
-                <i data-lucide="bar-chart-3"></i>
-                <span>RH Planner Pro</span>
+            <div class="brand-header-auth">
+                <!-- LOGOMARCA VETORIAL (SVG) -->
+                <div class="brand-logo-svg">
+                    <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="48" height="48" rx="14" fill="url(#logo_grad_login)" />
+                        <circle cx="18" cy="18" r="4.5" fill="#FFFFFF" />
+                        <path d="M11 32C11 28.134 14.134 25 18 25C21.866 25 25 28.134 25 32" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+                        <circle cx="31" cy="16" r="3.5" fill="#7DD3FC" />
+                        <path d="M27 29.5C27 26.7386 29.2386 24.5 32 24.5C34.7614 24.5 37 26.7386 37 29.5" stroke="#7DD3FC" stroke-width="2.8" stroke-linecap="round" />
+                        <path d="M31 10L32.2 12.4L34.8 12.8L32.9 14.6L33.4 17.2L31 16L28.6 17.2L29.1 14.6L27.2 12.8L29.8 12.4L31 10Z" fill="#38BDF8" opacity="0.25" />
+                        <defs>
+                            <linearGradient id="logo_grad_login" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#2563EB" />
+                                <stop offset="1" stop-color="#0A1938" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-badge">
+                        <span class="dot"></span> GESTÃO CORPORATIVA DE RH
+                    </div>
+                    <h1>Gestão<span class="accent">RH</span> Pro</h1>
+                </div>
             </div>
-            <h1>Planejamento Estratégico de Pessoas</h1>
-            <p class="subtitle">Acesso integrado para Analistas de RH e Gestor Executivo.</p>
+            <p id="page-subtitle">Gestão inteligente de pessoas, processos e resultados.</p>
+          
+            <div class="quick-login-box">
+                <span>Acesso Rápido (Demonstração):</span>
+                <div class="quick-btns">
+                    <button type="button" class="btn-chip" onclick="preencherLogin('gestor@rh.com', '123456')">👔 Visão Gestor</button>
+                    <button type="button" class="btn-chip" onclick="preencherLogin('analista@rh.com', '123456')">🧑‍💻 Visão Analista</button>
+                </div>
+            </div>
 
-            <div class="form-group">
-                <label>Acesso Rápido (Perfil)</label>
-                <select id="atalho-perfil" onchange="preencherCredencialPerfil()">
-                    <option value="analista">Analista de RH (analista@empresa.com)</option>
-                    <option value="gestor">Gestor-Admin (gestor@empresa.com)</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label>Nome (apenas para novo cadastro)</label>
-                <input type="text" id="nome" placeholder="Ex: Ana Paula Silva">
-            </div>
-            <div class="form-group">
-                <label>E-mail Corporativo</label>
-                <input type="email" id="email" value="analista@empresa.com">
-            </div>
-            <div class="form-group">
-                <label>Senha de Acesso</label>
-                <input type="password" id="senha" value="123456">
-            </div>
-
-            <div class="auth-actions">
-                <button type="button" class="btn btn-primary w-full" onclick="login()">
-                    <i data-lucide="log-in"></i> Acessar Plataforma
-                </button>
-                <button type="button" class="btn btn-ghost w-full" onclick="registrar()">
-                    <i data-lucide="user-plus"></i> Criar Nova Conta
-                </button>
-            </div>
+            <form id="login-form">
+                <div class="input-group">
+                    <label>E-mail Corporativo</label>
+                    <input type="email" id="login-email" placeholder="gestor@rh.com" required />
+                </div>
+                <div class="input-group">
+                    <label>Senha</label>
+                    <input type="password" id="login-senha" placeholder="••••••" required />
+                </div>
+                <button type="submit" class="btn-primary w-100">Entrar na Plataforma →</button>
+            </form>
+            <div id="auth-msg" class="alert-msg hidden"></div>
         </div>
     </div>
 
     <!-- PAINEL PRINCIPAL -->
-    <div id="dashboard" class="app-layout hidden">
+    <div id="app-screen" class="app-layout hidden">
+        <!-- MENU LATERAL AZUL EXECUTIVO -->
         <aside class="sidebar">
-            <div class="sidebar-brand">
-                <div class="logo-icon"><i data-lucide="layers"></i></div>
+            <div class="sidebar-header">
+                <!-- LOGOMARCA SIDEBAR -->
+                <svg width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="48" height="48" rx="12" fill="url(#logo_grad_side)" />
+                    <circle cx="18" cy="18" r="4.5" fill="#FFFFFF" />
+                    <path d="M11 32C11 28.134 14.134 25 18 25C21.866 25 25 28.134 25 32" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="31" cy="16" r="3.5" fill="#7DD3FC" />
+                    <path d="M27 29.5C27 26.7386 29.2386 24.5 32 24.5C34.7614 24.5 37 26.7386 37 29.5" stroke="#7DD3FC" stroke-width="2.8" stroke-linecap="round" />
+                    <defs>
+                        <linearGradient id="logo_grad_side" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#38BDF8" />
+                            <stop offset="1" stop-color="#1D4ED8" />
+                        </linearGradient>
+                    </defs>
+                </svg>
                 <div>
-                    <strong>RH Planner</strong>
-                    <span id="badge-perfil-sidebar">People Analytics</span>
+                    <h2>GestãoRH Pro</h2>
+                    <small>Sistema Integrado de Pessoas</small>
                 </div>
             </div>
 
-            <nav class="sidebar-nav">
-                <a href="#" class="nav-item active"><i data-lucide="layout-dashboard"></i> Visão Geral</a>
+            <div class="profile-pill" id="badge-perfil">
+                <span class="status-pulse"></span>
+                <div>
+                    <strong id="user-nome">Usuário</strong>
+                    <span id="user-role" class="role-tag">Gestor</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="dashboard" id="nav-dashboard" onclick="mudarAba('dashboard')">
+                    <span>📊</span> Painel Executivo
+                </button>
+                <button class="nav-item" data-tab="colaboradores" onclick="mudarAba('colaboradores')">
+                    <span>👥</span> Colaboradores e CEP
+                </button>
+                <button class="nav-item" data-tab="escalas" onclick="mudarAba('escalas')">
+                    <span>📅</span> Escalas e Feriados
+                </button>
+                <button class="nav-item" data-tab="endomarketing" onclick="mudarAba('endomarketing')">
+                    <span>📣</span> Endomarketing
+                </button>
             </nav>
 
             <div class="sidebar-footer">
-                <div class="status-pill">
-                    <span class="dot"></span>
-                    <span id="status-auth">JWT Conectado</span>
-                </div>
-                <button type="button" class="btn-logout" onclick="sair()"><i data-lucide="log-out"></i> Sair</button>
+                <a href="/swagger" target="_blank" class="btn-swagger">⚡ Documentação da API</a>
+                <button onclick="logout()" class="btn-logout">Sair do Sistema</button>
             </div>
         </aside>
 
+        <!-- CONTEÚDO PRINCIPAL -->
         <main class="main-content">
-            <!-- VISÃO DO ANALISTA -->
-            <div id="visao-analista">
-                <header class="topbar">
-                    <div>
-                        <h2>Dashboard do Analista de RH</h2>
-                        <p>Importação Híbrida (Excel ou API), Metas R&S & Projeção Orçamentária</p>
-                    </div>
-                    <div class="topbar-actions">
-                        <input type="file" id="input-excel" accept=".xlsx" class="hidden" onchange="enviarPlanilhaExcel()">
+            <header class="topbar">
+                <div>
+                    <h1 id="page-title">Painel Executivo</h1>
+                    <p id="page-subtitle">Indicadores estratégicos de quadro funcional, folha salarial e desempenho</p>
+                </div>
+                <div class="topbar-badges">
+                    <span class="pill-info">🗓️ Diretriz Escala 5x2: 16/12/2026</span>
+                    <span class="pill-api">🌐 BrasilAPI Conectada</span>
+                </div>
+            </header>
 
-                        <button type="button" class="btn btn-outline" onclick="document.getElementById('input-excel').click()">
-                            <i data-lucide="file-spreadsheet"></i> 1A. Importar Excel (.xlsx)
-                        </button>
-                        <button type="button" class="btn btn-secondary" onclick="sincronizarColaboradores()">
-                            <i data-lucide="cloud-download"></i> 1B. Importar API
-                        </button>
-                        <button type="button" class="btn btn-ghost" onclick="limparColaboradores()" title="Limpar base de colaboradores">
-                            <i data-lucide="trash-2"></i> Limpar Base
-                        </button>
-                        <button type="button" class="btn btn-secondary" onclick="simularIndicadores()">
-                            <i data-lucide="target"></i> 2. Simular Metas R&S
-                        </button>
-                        <button type="button" class="btn btn-outline" onclick="abrirModalMeta()">
-                            <i data-lucide="plus"></i> Nova Meta
-                        </button>
-                    </div>
-                </header>
+            <div id="global-toast" class="toast hidden"></div>
 
-                <section class="card projection-bar">
-                    <div class="projection-info">
-                        <div class="icon-box amber"><i data-lucide="sparkles"></i></div>
-                        <div>
-                            <h4>Projeção Orçamentária dos 5 Eventos Anuais</h4>
-                            <p>Cruza automaticamente gênero e headcount ativo (via Excel ou API) com o índice de reajuste.</p>
-                        </div>
+            <!-- ABA 1: PAINEL EXECUTIVO (GESTOR) -->
+            <section id="tab-dashboard" class="tab-section">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Colaboradores Ativos</span>
+                        <h3 id="kpi-ativos" class="kpi-value">0</h3>
+                        <span class="kpi-trend positive">Quadro operacional ativo</span>
                     </div>
-                    <div class="projection-controls">
-                        <label for="reajuste">Reajuste Base (%):</label>
-                        <div class="input-suffix">
-                            <input type="number" id="reajuste" value="5" min="0" max="100">
-                            <span>%</span>
-                        </div>
-                        <button type="button" class="btn btn-primary" onclick="gerarOrcamentoEventos()">
-                            <i data-lucide="calculator"></i> 3. Calcular Orçamento
-                        </button>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Folha Mensal (Salário + Benefícios)</span>
+                        <h3 id="kpi-folha" class="kpi-value">R$ 0,00</h3>
+                        <span class="kpi-trend">Custo consolidado com VT e VR</span>
                     </div>
-                </section>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Média de Desempenho</span>
+                        <h3 id="kpi-desempenho" class="kpi-value">0.0 ⭐</h3>
+                        <span class="kpi-trend positive">Avaliação contínua (nota 1 a 5)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Desligamentos</span>
+                        <h3 id="kpi-desligados" class="kpi-value">0</h3>
+                        <span class="kpi-trend">Histórico de movimentação</span>
+                    </div>
+                </div>
 
-                <section class="kpis">
-                    <div class="card kpi-card">
-                        <div class="kpi-header"><span>Indicadores de R&S</span><div class="kpi-icon blue"><i data-lucide="gauge"></i></div></div>
-                        <strong id="kpi-indicadores">0</strong>
-                        <small>Metas enviadas para consolidação</small>
-                    </div>
-                    <div class="card kpi-card">
-                        <div class="kpi-header"><span>Cenário Moderado (+3%)</span><div class="kpi-icon purple"><i data-lucide="trending-up"></i></div></div>
-                        <strong id="kpi-cenario-moderado">R$ 0,00</strong>
-                        <small>Margem de segurança contra inflação</small>
-                    </div>
-                    <div class="card kpi-card highlight">
-                        <div class="kpi-header"><span>Orçamento Base Previsto</span><div class="kpi-icon green"><i data-lucide="wallet"></i></div></div>
-                        <strong id="kpi-orcamento">R$ 0,00</strong>
-                        <small>Cenário Expansão (+10% equipe): <b id="kpi-cenario-expansao">R$ 0,00</b></small>
-                    </div>
-                </section>
-
-                <section id="secao-graficos" class="charts">
+                <div class="charts-grid">
                     <div class="card">
-                        <div class="card-header"><h3>Comparativo de Metas R&S</h3><span class="badge blue">Histórico vs. Projeção</span></div>
-                        <div class="chart-container"><canvas id="graficoMetas"></canvas></div>
+                        <div class="card-header">
+                            <h3>Distribuição por Área</h3>
+                            <span class="badge-blue">Atualizado</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chartAreas"></canvas>
+                        </div>
                     </div>
                     <div class="card">
-                        <div class="card-header"><h3>Distribuição Orçamentária por Evento</h3><span class="badge amber">Em Reais (R$)</span></div>
-                        <div class="chart-container"><canvas id="graficoEventos"></canvas></div>
-                    </div>
-                </section>
-
-                <section class="card">
-                    <div class="card-header">
-                        <h3>Metas de R&S Cadastradas</h3>
-                        <span class="badge blue">Gestão de Indicadores</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Indicador</th>
-                                    <th>Média Anterior</th>
-                                    <th>Conservadora</th>
-                                    <th>Realista</th>
-                                    <th>Desafiadora</th>
-                                    <th>Status Gestor</th>
-                                    <th>Ação</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabela-analista-metas"></tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <section id="secao-eventos" class="card">
-                    <div class="card-header">
-                        <div>
-                            <h3>Detalhamento dos Eventos Internos</h3>
-                            <small class="text-muted">Ordenado por mês. Clique na seta das colunas para filtrar.</small>
+                        <div class="card-header">
+                            <h3>Modalidade de Contrato</h3>
+                            <span class="badge-blue">CLT / PJ / Estágio</span>
                         </div>
-                        <button type="button" id="btn-limpar-filtros" class="btn btn-ghost hidden" onclick="limparFiltrosEventos()">
-                            <i data-lucide="filter-x"></i> Limpar Filtros
-                        </button>
-                    </div>
-                    <div class="table-responsive">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th class="th-filterable">
-                                        <div class="th-content"><span>Evento</span><button type="button" id="btn-drop-evento" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-evento')"><i data-lucide="chevron-down"></i></button></div>
-                                        <div id="dropdown-evento" class="th-dropdown hidden"></div>
-                                    </th>
-                                    <th class="th-filterable">
-                                        <div class="th-content"><span>Mês</span><button type="button" id="btn-drop-mes" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-mes')"><i data-lucide="chevron-down"></i></button></div>
-                                        <div id="dropdown-mes" class="th-dropdown hidden"></div>
-                                    </th>
-                                    <th class="th-filterable">
-                                        <div class="th-content"><span>Público-Alvo</span><button type="button" id="btn-drop-publico" class="th-drop-btn" onclick="toggleDropdown(event, 'dropdown-publico')"><i data-lucide="chevron-down"></i></button></div>
-                                        <div id="dropdown-publico" class="th-dropdown hidden"></div>
-                                    </th>
-                                    <th>Qtd. Elegível</th>
-                                    <th>Custo Base</th>
-                                    <th>Reajuste</th>
-                                    <th>Orçamento Previsto</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabela-eventos"></tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
-
-            <!-- VISÃO EXCLUSIVA DO GESTOR-ADMIN -->
-            <div id="visao-gestor" class="hidden">
-                <header class="topbar">
-                    <div>
-                        <h2>Painel Executivo — Gestor-Admin</h2>
-                        <p>Consolidação Geral, Simulador de Teto Orçamentário & Homologação de Metas</p>
-                    </div>
-                    <button type="button" class="btn btn-primary" onclick="carregarConsolidadoGestor()">
-                        <i data-lucide="refresh-cw"></i> Atualizar Consolidação
-                    </button>
-                </header>
-
-                <section class="card projection-bar">
-                    <div class="projection-info">
-                        <div class="icon-box amber"><i data-lucide="sliders-horizontal"></i></div>
-                        <div>
-                            <h4>Simulador Executivo de Teto Orçamentário</h4>
-                            <p>Ajuste o teto aprovado pela diretoria para verificar a viabilidade do orçamento consolidado.</p>
+                        <div class="chart-container">
+                            <canvas id="chartContratos"></canvas>
                         </div>
                     </div>
-                    <div class="projection-controls" style="flex-wrap: wrap;">
-                        <label for="teto-orcamento">Teto Aprovado (R$):</label>
-                        <input type="number" id="teto-orcamento" value="30000" step="1000" oninput="avaliarTetoGestor()" style="width: 140px; font-weight: 700;">
-                        <span id="status-teto-badge" class="badge green">Dentro do Teto</span>
-                    </div>
-                </section>
+                </div>
+            </section>
 
-                <section class="kpis">
-                    <div class="card kpi-card">
-                        <div class="kpi-header"><span>Analistas Ativas</span><div class="kpi-icon blue"><i data-lucide="users"></i></div></div>
-                        <strong id="gestor-kpi-analistas">0</strong>
-                        <small>Equipe de RH enviando planejamentos</small>
-                    </div>
-                    <div class="card kpi-card">
-                        <div class="kpi-header"><span>Headcount Mapeado</span><div class="kpi-icon purple"><i data-lucide="user-check"></i></div></div>
-                        <strong id="gestor-kpi-colaboradores">0</strong>
-                        <small>Total de colaboradores (Excel + API)</small>
-                    </div>
-                    <div class="card kpi-card highlight">
-                        <div class="kpi-header"><span>Orçamento Global Consolidado</span><div class="kpi-icon green"><i data-lucide="landmark"></i></div></div>
-                        <strong id="gestor-kpi-orcamento">R$ 0,00</strong>
-                        <small id="gestor-diferenca-teto">Saldo disponível em relação ao teto</small>
-                    </div>
-                </section>
-
-                <section class="card">
+            <!-- ABA 2: COLABORADORES -->
+            <section id="tab-colaboradores" class="tab-section hidden">
+                <div class="card mb-24">
                     <div class="card-header">
-                        <h3>Consolidação & Aprovação de Metas de R&S</h3>
-                        <span class="badge blue">Aprovação Executiva</span>
+                        <h3>➕ Admissão de Colaborador (Endereço Automático via BrasilAPI)</h3>
+                        <span class="badge-blue">Analista e Gestor</span>
+                    </div>
+                    <form id="form-funcionario" class="form-grid">
+                        <input type="text" id="func-nome" placeholder="Nome Completo" required />
+                        <input type="text" id="func-cpf" placeholder="CPF (000.000.000-00)" required />
+                        <input type="email" id="func-email" placeholder="E-mail Corporativo" required />
+                        <input type="text" id="func-telefone" placeholder="Telefone (71) 99999-0000" />
+                        <select id="func-genero">
+                            <option value="Feminino">Feminino</option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                        <input type="text" id="func-cargo" placeholder="Cargo (ex: Analista de RH)" required />
+                        <select id="func-area" required>
+                            <option value="Tecnologia">Tecnologia</option>
+                            <option value="Recursos Humanos">Recursos Humanos</option>
+                            <option value="Financeiro">Financeiro</option>
+                            <option value="Comercial">Comercial</option>
+                            <option value="Operações">Operações</option>
+                        </select>
+                        <select id="func-contrato">
+                            <option value="CLT">CLT</option>
+                            <option value="PJ">PJ</option>
+                            <option value="Estágio">Estágio</option>
+                        </select>
+                        <input type="number" step="0.01" id="func-salario" placeholder="Salário Base (R$)" required />
+                        <input type="number" step="0.01" id="func-vt" placeholder="Vale Transporte (R$)" value="220" />
+                        <input type="number" step="0.01" id="func-vr" placeholder="Vale Refeição (R$)" value="800" />
+                        <input type="date" id="func-data" required />
+                        <input type="text" id="func-cep" placeholder="CEP (ex: 40020-000)" required />
+                        <input type="number" step="0.1" min="1" max="5" id="func-nota" placeholder="Nota Desempenho (1 a 5)" value="5.0" />
+                        <button type="submit" class="btn-primary">Cadastrar Colaborador</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 id="titulo-tabela-func">Quadro de Colaboradores</h3>
+                        <span id="tag-visao-tabela" class="badge-blue">Visão Ativa</span>
                     </div>
                     <div class="table-responsive">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Analista</th>
-                                    <th>Indicador</th>
-                                    <th>Média Anterior</th>
-                                    <th>Conservadora</th>
-                                    <th>Realista</th>
-                                    <th>Desafiadora</th>
-                                    <th>Meta Oficial Aprovada</th>
-                                    <th>Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabela-gestor-metas"></tbody>
+                        <table class="data-table">
+                            <thead id="thead-funcionarios"></thead>
+                            <tbody id="tbody-funcionarios"></tbody>
                         </table>
                     </div>
-                </section>
+                </div>
+            </section>
 
-                <section class="card">
+            <!-- ABA 3: RELATÓRIO E CONTROLE DE ESCALAS -->
+            <section id="tab-escalas" class="tab-section hidden">
+                <div class="split-grid">
+                    <div class="card" id="card-criar-escala">
+                        <div class="card-header">
+                            <h3>🗓️ Definir Nova Escala (Padrão 5x2 a partir de 16/12/2026)</h3>
+                            <span class="badge-blue">Exclusivo Gestor</span>
+                        </div>
+                        <form id="form-escala" class="stack-form">
+                            <div class="input-group">
+                                <label>Colaborador</label>
+                                <select id="escala-func-id" required></select>
+                            </div>
+                            <div class="input-group">
+                                <label>Modelo de Escala</label>
+                                <select id="escala-modelo" required>
+                                    <option value="5x2">5x2 (5 dias de trabalho • 2 dias de folga)</option>
+                                    <option value="6x1">6x1 (Validar bloqueio a partir de 16/12/2026)</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Data de Início da Vigência</label>
+                                <input type="date" id="escala-inicio" value="2026-12-16" required />
+                            </div>
+                            <div class="input-group">
+                                <label>Dias de Folga Consecutivos</label>
+                                <select id="escala-folgas" required>
+                                    <option value="Sábado e Domingo">Sábado e Domingo</option>
+                                    <option value="Domingo e Segunda">Domingo e Segunda</option>
+                                    <option value="Sexta e Sábado">Sexta e Sábado</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-primary w-100">Salvar Escala e Validar Feriados</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>🇧🇷 Feriados Nacionais (BrasilAPI)</h3>
+                            <select id="select-ano-feriado" class="mini-select" onchange="carregarFeriados()">
+                                <option value="2026" selected>2026</option>
+                                <option value="2027">2027</option>
+                            </select>
+                        </div>
+                        <div id="lista-feriados" class="feriados-list"></div>
+                    </div>
+                </div>
+
+                <div class="card mt-24">
                     <div class="card-header">
-                        <h3>Eventos Consolidados por Analista e Mês</h3>
-                        <span class="badge green">Visão Orçamentária</span>
+                        <h3>📋 Relatório de Escalas Vigentes</h3>
+                        <span class="badge-blue">Cruzamento Automático de Feriados</span>
                     </div>
                     <div class="table-responsive">
-                        <table>
+                        <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th>Analista</th>
-                                    <th>Mês</th>
-                                    <th>Evento</th>
-                                    <th>Público-Alvo</th>
-                                    <th>Qtd. Elegível</th>
-                                    <th>Orçamento Previsto</th>
+                                    <th>Colaborador</th>
+                                    <th>Área</th>
+                                    <th>Regime</th>
+                                    <th>Início da Vigência</th>
+                                    <th>Dias de Folga</th>
+                                    <th>Observação de Feriados (BrasilAPI)</th>
                                 </tr>
                             </thead>
-                            <tbody id="tabela-gestor-eventos"></tbody>
+                            <tbody id="tbody-escalas"></tbody>
                         </table>
                     </div>
-                </section>
-            </div>
+                </div>
+            </section>
+
+            <!-- ABA 4: ENDOMARKETING -->
+            <section id="tab-endomarketing" class="tab-section hidden">
+                <div class="card mb-24" id="card-criar-endo">
+                    <div class="card-header">
+                        <h3>📣 Publicar Campanha de Endomarketing</h3>
+                        <span class="badge-blue">Exclusivo Gestor</span>
+                    </div>
+                    <form id="form-endo" class="form-grid">
+                        <input type="text" id="endo-titulo" placeholder="Título da Campanha" required />
+                        <select id="endo-categoria">
+                            <option value="Cultura">Cultura</option>
+                            <option value="Engajamento">Engajamento</option>
+                            <option value="Bem-Estar">Bem-Estar</option>
+                            <option value="Reconhecimento">Reconhecimento</option>
+                        </select>
+                        <input type="datetime-local" id="endo-data" required />
+                        <select id="endo-publico">
+                            <option value="Todos">Todos os Perfis</option>
+                            <option value="Analista">Somente Analistas</option>
+                            <option value="Gestor">Somente Gestores</option>
+                        </select>
+                        <input type="text" id="endo-descricao" class="span-2" placeholder="Descrição detalhada da ação interna..." required />
+                        <button type="submit" class="btn-primary">Publicar Ação</button>
+                    </form>
+                </div>
+
+                <div id="grid-endomarketing" class="endo-grid"></div>
+            </section>
         </main>
-    </div>
-
-    <!-- MODAL PARA NOVA META PERSONALIZADA -->
-    <div id="modal-meta" class="modal-backdrop hidden">
-        <div class="modal-card">
-            <div class="card-header">
-                <h3>Cadastrar Indicador Personalizado</h3>
-                <button type="button" class="btn-icon" onclick="fecharModalMeta()"><i data-lucide="x"></i></button>
-            </div>
-            <div class="form-group">
-                <label>Nome do Indicador</label>
-                <input type="text" id="novo-indicador-nome" placeholder="Ex: Turnover Voluntário (%)">
-            </div>
-            <div class="form-group">
-                <label>Direção da Meta</label>
-                <select id="novo-indicador-direcao">
-                    <option value="true">Menor é Melhor (Ex: Tempo, Custo, Turnover)</option>
-                    <option value="false">Maior é Melhor (Ex: Taxa de Aceite, Retenção)</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Valores dos 12 meses anteriores (separados por vírgula)</label>
-                <input type="text" id="novo-indicador-valores" value="4.2, 4.0, 3.8, 4.5, 3.9, 3.5, 3.4, 3.6, 3.2, 3.1, 3.0, 2.9">
-            </div>
-            <div class="modal-actions">
-                <button type="button" class="btn btn-ghost" onclick="fecharModalMeta()">Cancelar</button>
-                <button type="button" class="btn btn-primary" onclick="salvarNovaMeta()">Calcular e Salvar</button>
-            </div>
-        </div>
     </div>
 
     <script src="app.js"></script>

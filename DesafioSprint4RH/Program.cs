@@ -1,13 +1,11 @@
-using System.Security.Cryptography;
 using System.Text;
-using DesafioSprint4RH.Data;
-using DesafioSprint4RH.Entities;
-using DesafioSprint4RH.Repositories;
-using DesafioSprint4RH.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Sprint4RH.Data;
+using Sprint4RH.Repositories;
+using Sprint4RH.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,21 +13,35 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
+// Repositories
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
-builder.Services.AddScoped<IPlanejamentoRepository, PlanejamentoRepository>();
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddHttpClient<IPlanejamentoService, PlanejamentoService>();
+builder.Services.AddScoped<IFuncionarioRepository, FuncionarioRepository>();
+builder.Services.AddScoped<IEscalaRepository, EscalaRepository>();
+builder.Services.AddScoped<IEndomarketingRepository, EndomarketingRepository>();
 
-var jwtKey = Encoding.ASCII.GetBytes(builder.Configuration["Jwt:Key"] ?? "ChaveSecretaSuperSeguraRHPlanner2026!");
+// API Externa (BrasilAPI: CEP + Feriados Nacionais)
+builder.Services.AddHttpClient<BrasilApiService>();
+
+// Services
+builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<FuncionarioService>();
+builder.Services.AddScoped<EscalaService>();
+builder.Services.AddScoped<EndomarketingService>();
+
+var jwtKey = Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(jwtKey),
-            ValidateIssuer = false,
-            ValidateAudience = false
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(jwtKey)
         };
     });
 
@@ -37,7 +49,12 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "RH Planner API", Version = "v1" });
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Sprint4RH — API de Gestão de Pessoas, Escala 5x2 e Endomarketing",
+        Version = "v1",
+        Description = "Sistema de RH com Visão Analista/Gestor, Escala 5x2 (vigência 16/12/2026), Endomarketing e integração com BrasilAPI."
+    });
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -61,43 +78,23 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
+// Swagger ativo em Produção e Desenvolvimento para validação online e apresentação à banca
 app.UseSwagger();
 app.UseSwaggerUI();
+
+app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var hash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes("123456")));
-
-    if (!db.Usuarios.Any(u => u.Email == "analista@empresa.com"))
-    {
-        db.Usuarios.Add(new Usuario
-        {
-            Nome = "Analista RH",
-            Email = "analista@empresa.com",
-            SenhaHash = hash,
-            Perfil = "Analista"
-        });
-    }
-
-    if (!db.Usuarios.Any(u => u.Email == "gestor@empresa.com"))
-    {
-        db.Usuarios.Add(new Usuario
-        {
-            Nome = "Gestor Executivo RH",
-            Email = "gestor@empresa.com",
-            SenhaHash = hash,
-            Perfil = "Admin"
-        });
-    }
-
-    db.SaveChanges();
+    await DbInitializer.InicializarAsync(db);
 }
 
 app.Run();
