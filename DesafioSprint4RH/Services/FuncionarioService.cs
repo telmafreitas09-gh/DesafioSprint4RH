@@ -7,12 +7,10 @@ namespace Sprint4RH.Services
     public class FuncionarioService
     {
         private readonly IFuncionarioRepository _funcRepo;
-        private readonly BrasilApiService _brasilApi;
 
-        public FuncionarioService(IFuncionarioRepository funcRepo, BrasilApiService brasilApi)
+        public FuncionarioService(IFuncionarioRepository funcRepo)
         {
             _funcRepo = funcRepo;
-            _brasilApi = brasilApi;
         }
 
         public async Task<FuncionarioGestorResponse> CadastrarAsync(CriarFuncionarioRequest request)
@@ -21,14 +19,20 @@ namespace Sprint4RH.Services
             if (await _funcRepo.CpfExisteAsync(cpfLimpo))
                 throw new InvalidOperationException("Já existe um funcionário cadastrado com este CPF.");
 
-            // Busca automática de endereço pela API Externa (BrasilAPI)
-            var enderecoApi = await _brasilApi.ConsultarCepAsync(request.Cep);
+            var todos = (await _funcRepo.ObterTodosAsync()).ToList();
+            var proximoNumero = todos.Count + 1;
+            var matricula = $"RH-{DateTime.UtcNow.Year}-{proximoNumero:D4}";
+
+            var emailFinal = string.IsNullOrWhiteSpace(request.Email)
+                ? GerarEmailCorporativo(request.Nome)
+                : request.Email.Trim().ToLower();
 
             var funcionario = new Funcionario
             {
+                Matricula = matricula,
                 Nome = request.Nome.Trim(),
                 Cpf = cpfLimpo,
-                Email = request.Email.Trim().ToLower(),
+                Email = emailFinal,
                 Telefone = request.Telefone.Trim(),
                 Genero = request.Genero.Trim(),
                 Cargo = request.Cargo.Trim(),
@@ -39,9 +43,9 @@ namespace Sprint4RH.Services
                 ValeRefeicao = request.ValeRefeicao,
                 DataContratacao = request.DataContratacao,
                 Cep = request.Cep.Trim(),
-                Logradouro = enderecoApi?.Street ?? "Endereço não localizado via CEP",
-                Cidade = enderecoApi?.City ?? "Não informada",
-                Uf = enderecoApi?.State ?? "--",
+                Logradouro = string.IsNullOrWhiteSpace(request.Logradouro) ? "Não informado" : request.Logradouro.Trim(),
+                Cidade = string.IsNullOrWhiteSpace(request.Cidade) ? "Não informada" : request.Cidade.Trim(),
+                Uf = string.IsNullOrWhiteSpace(request.Uf) ? "--" : request.Uf.Trim().ToUpper(),
                 NotaDesempenho = Math.Clamp(request.NotaDesempenho, 1.0, 5.0),
                 Ativo = true
             };
@@ -100,9 +104,18 @@ namespace Sprint4RH.Services
             };
         }
 
+        private static string GerarEmailCorporativo(string nomeCompleto)
+        {
+            var partes = nomeCompleto.Trim().ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (partes.Length == 0) return "colaborador@empresa.com.br";
+            if (partes.Length == 1) return $"{partes[0]}@empresa.com.br";
+            return $"{partes[0]}.{partes[^1]}@empresa.com.br";
+        }
+
         private static FuncionarioAnalistaResponse MapearAnalista(Funcionario f) => new()
         {
             Id = f.Id,
+            Matricula = f.Matricula,
             Nome = f.Nome,
             Email = f.Email,
             Telefone = f.Telefone,
@@ -117,6 +130,7 @@ namespace Sprint4RH.Services
         private static FuncionarioGestorResponse MapearGestor(Funcionario f) => new()
         {
             Id = f.Id,
+            Matricula = f.Matricula,
             Nome = f.Nome,
             Cpf = f.Cpf,
             Email = f.Email,

@@ -1,6 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Text.Json.Serialization;
 
 namespace Sprint4RH.Models
 {
@@ -9,31 +8,52 @@ namespace Sprint4RH.Models
         [Key]
         public int Id { get; set; }
 
-        [Required, MaxLength(100)]
+        [StringLength(20)]
+        public string Matricula { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(120)]
         public string Nome { get; set; } = string.Empty;
 
-        [Required, MaxLength(14)]
+        [StringLength(20)]
         public string Cpf { get; set; } = string.Empty;
 
-        [Required, EmailAddress]
+        [Required]
+        [EmailAddress]
+        [StringLength(120)]
         public string Email { get; set; } = string.Empty;
 
-        [MaxLength(20)]
+        [StringLength(20)]
         public string Telefone { get; set; } = string.Empty;
 
-        [MaxLength(15)]
-        public string Genero { get; set; } = string.Empty;
-
-        [Required, MaxLength(60)]
+        [Required]
+        [StringLength(80)]
         public string Cargo { get; set; } = string.Empty;
 
-        [Required, MaxLength(60)]
-        public string Area { get; set; } = string.Empty; // TI, RH, Financeiro, Comercial, Operações
+        [Required]
+        [StringLength(80)]
+        public string Area { get; set; } = string.Empty;
 
-        [Required, MaxLength(20)]
-        public string TipoContrato { get; set; } = "CLT"; // CLT, PJ, Estágio
+        [Required]
+        [StringLength(30)]
+        public string TipoContrato { get; set; } = "CLT";
 
-        [Column(TypeName = "decimal(12,2)")]
+        // Escala trabalhista (fixada em 5x2 para o escopo atual)
+        [Required]
+        [StringLength(10)]
+        public string Escala { get; set; } = "5x2";
+
+        // Campos usados para filtros de Endomarketing e Orçamento Anual
+        [Required]
+        [StringLength(30)]
+        public string Genero { get; set; } = "Não informado"; // "Feminino", "Masculino", "Outro"
+
+        public bool EhMae { get; set; } = false;
+
+        public bool EhPai { get; set; } = false;
+
+        // Campos financeiros originais do DbInitializer
+        [Column(TypeName = "decimal(10,2)")]
         public decimal SalarioBase { get; set; }
 
         [Column(TypeName = "decimal(10,2)")]
@@ -42,28 +62,27 @@ namespace Sprint4RH.Models
         [Column(TypeName = "decimal(10,2)")]
         public decimal ValeRefeicao { get; set; }
 
-        [Required]
-        public DateOnly DataContratacao { get; set; }
+        [NotMapped]
+        public decimal CustoTotalMensal => SalarioBase + ValeTransporte + ValeRefeicao;
 
-        public bool Ativo { get; set; } = true;
+        public DateOnly DataContratacao { get; set; } = DateOnly.FromDateTime(DateTime.Now);
 
-        // Endereço preenchido automaticamente via API Externa (BrasilAPI CEP)
-        [MaxLength(9)]
+        // Endereço
+        [StringLength(15)]
         public string Cep { get; set; } = string.Empty;
 
-        [MaxLength(120)]
+        [StringLength(150)]
         public string Logradouro { get; set; } = string.Empty;
 
-        [MaxLength(60)]
+        [StringLength(80)]
         public string Cidade { get; set; } = string.Empty;
 
-        [MaxLength(2)]
+        [StringLength(2)]
         public string Uf { get; set; } = string.Empty;
 
-        // Nota de desempenho (1 a 5)
-        public double NotaDesempenho { get; set; } = 5.0;
+        // Mantido como double para compatibilidade com os valores do DbInitializer
+        public double NotaDesempenho { get; set; }
 
-        [JsonIgnore]
-        public ICollection<EscalaTrabalho> Escalas { get; set; } = new List<EscalaTrabalho>();
+        public bool Ativo { get; set; } = true;
     }
 }

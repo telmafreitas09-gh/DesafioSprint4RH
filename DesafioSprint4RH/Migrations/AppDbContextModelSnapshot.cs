@@ -110,59 +110,76 @@ namespace DesafioSprint4RH.Migrations
 
                     b.Property<string>("Area")
                         .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("varchar(60)");
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
 
                     b.Property<bool>("Ativo")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<string>("Cargo")
                         .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("varchar(60)");
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
 
                     b.Property<string>("Cep")
-                        .IsRequired()
-                        .HasMaxLength(9)
-                        .HasColumnType("varchar(9)");
-
-                    b.Property<string>("Cidade")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("varchar(60)");
-
-                    b.Property<string>("Cpf")
-                        .IsRequired()
-                        .HasMaxLength(14)
-                        .HasColumnType("varchar(14)");
-
-                    b.Property<DateOnly>("DataContratacao")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("Genero")
                         .IsRequired()
                         .HasMaxLength(15)
                         .HasColumnType("varchar(15)");
 
-                    b.Property<string>("Logradouro")
+                    b.Property<string>("Cidade")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("Cpf")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateOnly>("DataContratacao")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("EhMae")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("EhPai")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("varchar(120)");
 
+                    b.Property<string>("Escala")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("Genero")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Logradouro")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<string>("Matricula")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
 
                     b.Property<double>("NotaDesempenho")
                         .HasColumnType("double");
 
                     b.Property<decimal>("SalarioBase")
-                        .HasColumnType("decimal(12,2)");
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("Telefone")
                         .IsRequired()
@@ -171,8 +188,8 @@ namespace DesafioSprint4RH.Migrations
 
                     b.Property<string>("TipoContrato")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("varchar(20)");
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
 
                     b.Property<string>("Uf")
                         .IsRequired()
@@ -224,17 +241,12 @@ namespace DesafioSprint4RH.Migrations
             modelBuilder.Entity("Sprint4RH.Models.EscalaTrabalho", b =>
                 {
                     b.HasOne("Sprint4RH.Models.Funcionario", "Funcionario")
-                        .WithMany("Escalas")
+                        .WithMany()
                         .HasForeignKey("FuncionarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Funcionario");
-                });
-
-            modelBuilder.Entity("Sprint4RH.Models.Funcionario", b =>
-                {
-                    b.Navigation("Escalas");
                 });
 #pragma warning restore 612, 618
         }

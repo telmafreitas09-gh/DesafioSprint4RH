@@ -1,0 +1,218 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GestãoRH Pro — Painel</title>
+    <link rel="stylesheet" href="login.css?v=4" />
+    <style>
+        .dash-header {
+            background: linear-gradient(135deg, var(--hero-start) 0%, var(--hero-end) 100%);
+            color: #fff;
+            padding: 20px 6%;
+        }
+
+        .dash-topbar {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .dash-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+        }
+
+        .badge-role {
+            background: rgba(56, 189, 248, 0.25);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .btn-logout {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .dash-main {
+            max-width: 1200px;
+            margin: 28px auto 60px;
+            padding: 0 20px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+        }
+
+            .kpi-card small {
+                color: var(--text-muted);
+                font-size: 0.8rem;
+                display: block;
+                margin-bottom: 6px;
+            }
+
+            .kpi-card strong {
+                font-size: 1.5rem;
+                color: var(--text-main);
+            }
+
+        .panel-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+            overflow-x: auto;
+        }
+
+            .panel-card h2 {
+                font-size: 1.15rem;
+                margin-bottom: 16px;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .status-ok {
+            color: #059669;
+            font-weight: 600;
+        }
+
+        .status-off {
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        .endo-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .endo-item {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+            .endo-item p {
+                color: var(--text-muted);
+                font-size: 0.85rem;
+                margin-top: 4px;
+            }
+
+        .btn-mini {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <header class="dash-header">
+        <div class="dash-topbar">
+            <div class="brand">
+                <span class="brand-name"><strong>GestãoRH</strong> Pro</span>
+            </div>
+            <div class="dash-user">
+                <span id="userName">Carregando...</span>
+                <span id="userRole" class="badge-role"></span>
+                <button type="button" id="logoutBtn" class="btn-logout">Sair</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="dash-main">
+        <!-- Indicadores (apenas Gestor) -->
+        <section id="kpiSection" class="kpi-grid" hidden>
+            <div class="kpi-card">
+                <small>Colaboradores Ativos</small>
+                <strong id="kpiAtivos">0</strong>
+            </div>
+            <div class="kpi-card">
+                <small>Desligados</small>
+                <strong id="kpiDesligados">0</strong>
+            </div>
+            <div class="kpi-card">
+                <small>Folha Mensal Total</small>
+                <strong id="kpiFolha">R$ 0,00</strong>
+            </div>
+            <div class="kpi-card">
+                <small>Média de Desempenho</small>
+                <strong id="kpiMedia">0.0</strong>
+            </div>
+        </section>
+
+        <!-- Tabela de Funcionários -->
+        <section class="panel-card">
+            <h2 id="funcTitle">Colaboradores</h2>
+            <table>
+                <thead id="funcHead"></thead>
+                <tbody id="funcBody">
+                    <tr><td>Carregando dados...</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Ações de Endomarketing -->
+        <section class="panel-card">
+            <h2>Ações de Endomarketing</h2>
+            <div id="endoList" class="endo-list">
+                <p>Carregando campanhas...</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="dashboard.js?v=1"></script>
+</body>
+</html>

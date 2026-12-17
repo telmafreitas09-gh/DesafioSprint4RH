@@ -6,7 +6,7 @@ namespace Sprint4RH.DTOs
     {
         [Required] public string Nome { get; set; } = string.Empty;
         [Required] public string Cpf { get; set; } = string.Empty;
-        [Required, EmailAddress] public string Email { get; set; } = string.Empty;
+        public string? Email { get; set; } // Se vazio, gera e-mail corporativo automaticamente
         public string Telefone { get; set; } = string.Empty;
         public string Genero { get; set; } = string.Empty;
         [Required] public string Cargo { get; set; } = string.Empty;
@@ -16,7 +16,10 @@ namespace Sprint4RH.DTOs
         public decimal ValeTransporte { get; set; }
         public decimal ValeRefeicao { get; set; }
         [Required] public DateOnly DataContratacao { get; set; }
-        [Required] public string Cep { get; set; } = string.Empty; // Busca automática via BrasilAPI
+        public string Cep { get; set; } = string.Empty;
+        public string Logradouro { get; set; } = string.Empty;
+        public string Cidade { get; set; } = string.Empty;
+        public string Uf { get; set; } = string.Empty;
         public double NotaDesempenho { get; set; } = 5.0;
     }
 
@@ -36,6 +39,7 @@ namespace Sprint4RH.DTOs
     public class FuncionarioAnalistaResponse
     {
         public int Id { get; set; }
+        public string Matricula { get; set; } = string.Empty;
         public string Nome { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Telefone { get; set; } = string.Empty;

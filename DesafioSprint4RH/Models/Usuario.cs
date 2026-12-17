@@ -21,9 +21,3 @@ namespace Sprint4RH.Models
         public string Perfil { get; set; } = "Analista"; // "Analista" ou "Gestor"
     }
 }
-namespace DesafioSprint4RH.Models
-{
-    public class Usuario
-    {
-    }
-}

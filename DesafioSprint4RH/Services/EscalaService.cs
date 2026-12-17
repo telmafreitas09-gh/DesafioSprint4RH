@@ -8,17 +8,14 @@ namespace Sprint4RH.Services
     {
         private readonly IEscalaRepository _escalaRepo;
         private readonly IFuncionarioRepository _funcRepo;
-        private readonly BrasilApiService _brasilApi;
         private static readonly DateOnly DataCorte5x2 = new(2026, 12, 16);
 
         public EscalaService(
             IEscalaRepository escalaRepo,
-            IFuncionarioRepository funcRepo,
-            BrasilApiService brasilApi)
+            IFuncionarioRepository funcRepo)
         {
             _escalaRepo = escalaRepo;
             _funcRepo = funcRepo;
-            _brasilApi = brasilApi;
         }
 
         public async Task<EscalaResponse> CriarEscalaAsync(CriarEscalaRequest request)
@@ -44,22 +41,13 @@ namespace Sprint4RH.Services
             if (!folgasValidas.Contains(request.DiasFolga.Trim(), StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Na escala 5x2, as folgas devem ser: 'Sábado e Domingo', 'Domingo e Segunda' ou 'Sexta e Sábado'.");
 
-            var feriados = await _brasilApi.ObterFeriadosNacionaisAsync(request.DataInicioVigencia.Year);
-            var feriadoSemana = feriados.FirstOrDefault(f =>
-                DateOnly.TryParse(f.Date, out var dtFeriado) &&
-                Math.Abs(dtFeriado.DayNumber - request.DataInicioVigencia.DayNumber) <= 6);
-
-            string obsFeriado = feriadoSemana != null
-                ? $"Atenção: Feriado nacional ({feriadoSemana.Name} em {feriadoSemana.Date}) na semana de início (BrasilAPI)."
-                : "Sem feriados nacionais na semana de início (BrasilAPI).";
-
             var escala = new EscalaTrabalho
             {
                 FuncionarioId = func.Id,
                 ModeloEscala = request.DataInicioVigencia >= DataCorte5x2 ? "5x2" : request.ModeloEscala.Trim(),
                 DataInicioVigencia = request.DataInicioVigencia,
                 DiasFolga = request.DiasFolga.Trim(),
-                ObservacaoFeriado = obsFeriado
+                ObservacaoFeriado = "Escala validada pelas diretrizes internas de RH."
             };
 
             await _escalaRepo.AdicionarAsync(escala);

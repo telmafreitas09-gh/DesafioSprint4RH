@@ -1,6 +1,72 @@
-@DesafioSprint4RH_HostAddress = http://localhost:5281
+@host = https://localhost:7071
+@token = COLE_AQUI_O_TOKEN_JWT_DO_LOGIN
 
-GET {{DesafioSprint4RH_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Login Gestora (copie o "token" da resposta para a variável @token acima)
+POST {{host}}/api/auth/login
+Content-Type: application/json
 
-###
+{
+  "email": "gestor@rh.com",
+  "senha": "123456"
+}
+
+### 2. Login Analista
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "analista@rh.com",
+  "senha": "123456"
+}
+
+### 3. Visão Analista (sem salários/CPF)
+GET {{host}}/api/funcionarios/visao-analista
+Authorization: Bearer {{token}}
+
+### 4. Visão Gestor (ficha completa + Matrícula)
+GET {{host}}/api/funcionarios/visao-gestor
+Authorization: Bearer {{token}}
+
+### 5. Dashboard Gestor (indicadores consolidados)
+GET {{host}}/api/funcionarios/dashboard-gestor
+Authorization: Bearer {{token}}
+
+### 6. Cadastrar Funcionário (gera Matrícula e E-mail automaticamente se email for omitido)
+POST {{host}}/api/funcionarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Beatriz Almeida",
+  "cpf": "111.222.333-44",
+  "telefone": "(71) 97777-3333",
+  "genero": "Feminino",
+  "cargo": "Analista de RH",
+  "area": "Recursos Humanos",
+  "tipoContrato": "CLT",
+  "salarioBase": 4500,
+  "valeTransporte": 220,
+  "valeRefeicao": 800,
+  "dataContratacao": "2026-12-17",
+  "cep": "41650-010",
+  "logradouro": "Avenida Octávio Mangabeira",
+  "cidade": "Salvador",
+  "uf": "BA",
+  "notaDesempenho": 4.9
+}
+
+### 7. Criar Escala 5x2 (regra obrigatória a partir de 16/12/2026)
+POST {{host}}/api/escalas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "funcionarioId": 1,
+  "modeloEscala": "5x2",
+  "dataInicioVigencia": "2026-12-16",
+  "diasFolga": "Sábado e Domingo"
+}
+
+### 8. Listar Ações de Endomarketing
+GET {{host}}/api/endomarketing
+Authorization: Bearer {{token}}
