@@ -1,218 +1,254 @@
 ﻿<!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GestãoRH Pro — Painel</title>
-    <link rel="stylesheet" href="login.css?v=4" />
-    <style>
-        .dash-header {
-            background: linear-gradient(135deg, var(--hero-start) 0%, var(--hero-end) 100%);
-            color: #fff;
-            padding: 20px 6%;
-        }
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Sprint 4 RH — Dashboard</title>
+		<style>
+			:root {
+			--bg: #0f172a;
+			--card: #1e293b;
+			--border: #334155;
+			--text: #f8fafc;
+			--muted: #94a3b8;
+			--primary: #3b82f6;
+			--primary-hover: #2563eb;
+			--success: #10b981;
+			--warning: #f59e0b;
+			--danger: #ef4444;
+			}
 
-        .dash-topbar {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-        }
+			* { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
 
-        .dash-user {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 0.9rem;
-        }
+			body {
+			background: var(--bg);
+			color: var(--text);
+			padding: 24px;
+			line-height: 1.5;
+			}
 
-        .badge-role {
-            background: rgba(56, 189, 248, 0.25);
-            border: 1px solid rgba(56, 189, 248, 0.5);
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 600;
-        }
+			.container { max-width: 1180px; margin: 0 auto; }
 
-        .btn-logout {
-            background: rgba(255, 255, 255, 0.14);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            padding: 7px 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 0.85rem;
-        }
+			header {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 24px;
+			padding-bottom: 16px;
+			border-bottom: 1px solid var(--border);
+			}
 
-        .dash-main {
-            max-width: 1200px;
-            margin: 28px auto 60px;
-            padding: 0 20px;
-        }
+			header h1 { font-size: 1.5rem; }
+			header small { color: var(--muted); }
 
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-        }
+			.btn {
+			background: var(--primary);
+			color: #fff;
+			border: none;
+			padding: 10px 16px;
+			border-radius: 8px;
+			cursor: pointer;
+			font-weight: 600;
+			transition: background 0.2s;
+			}
+			.btn:hover { background: var(--primary-hover); }
+			.btn-danger { background: var(--danger); }
+			.btn-danger:hover { background: #dc2626; }
 
-        .kpi-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 20px;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-        }
+			.kpi-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+			gap: 16px;
+			margin-bottom: 24px;
+			}
 
-            .kpi-card small {
-                color: var(--text-muted);
-                font-size: 0.8rem;
-                display: block;
-                margin-bottom: 6px;
-            }
+			.card {
+			background: var(--card);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			padding: 20px;
+			margin-bottom: 20px;
+			}
 
-            .kpi-card strong {
-                font-size: 1.5rem;
-                color: var(--text-main);
-            }
+			.card h2, .card h3 { margin-bottom: 12px; font-size: 1.15rem; }
+			.kpi-label { color: var(--muted); font-size: 0.85rem; }
+			.kpi-value { font-size: 1.6rem; font-weight: 700; margin-top: 6px; }
 
-        .panel-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 24px;
-            margin-bottom: 24px;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-            overflow-x: auto;
-        }
+			table {
+			width: 100%;
+			border-collapse: collapse;
+			margin-top: 12px;
+			font-size: 0.92rem;
+			}
+			th, td {
+			text-align: left;
+			padding: 10px 12px;
+			border-bottom: 1px solid var(--border);
+			}
+			th { color: var(--muted); font-weight: 600; }
 
-            .panel-card h2 {
-                font-size: 1.15rem;
-                margin-bottom: 16px;
-            }
+			.form-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+			gap: 14px;
+			margin-bottom: 14px;
+			}
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.88rem;
-        }
+			label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
 
-        th, td {
-            text-align: left;
-            padding: 10px 12px;
-            border-bottom: 1px solid var(--border-color);
-        }
+			input, select {
+			width: 100%;
+			padding: 9px 12px;
+			border-radius: 8px;
+			border: 1px solid var(--border);
+			background: #0f172a;
+			color: var(--text);
+			}
 
-        th {
-            color: var(--text-muted);
-            font-weight: 600;
-            font-size: 0.8rem;
-            text-transform: uppercase;
-        }
+			.muted { color: var(--muted); font-size: 0.82rem; display: block; margin-top: 4px; }
 
-        .status-ok {
-            color: #059669;
-            font-weight: 600;
-        }
+			.badge {
+			display: inline-block;
+			padding: 3px 8px;
+			border-radius: 999px;
+			font-size: 0.78rem;
+			font-weight: 600;
+			}
+			.badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+			.badge-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+			.badge-danger { background: rgba(239, 68, 68, 0.2); color: #f87171; }
 
-        .status-off {
-            color: #dc2626;
-            font-weight: 600;
-        }
+			ul.alert-list { list-style: none; display: grid; gap: 8px; margin-top: 10px; }
+			ul.alert-list li {
+			padding: 10px 14px;
+			border-radius: 8px;
+			background: #0f172a;
+			border: 1px solid var(--border);
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 8px;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="container">
+			<header>
+				<div>
+					<h1>Painel RH — Sprint 4</h1>
+					<small>Escala 5x2 • Endomarketing • Leitor de Atestados (OCR) & Alertas</small>
+				</div>
+				<button id="btnSair" class="btn btn-danger" type="button">Sair</button>
+			</header>
 
-        .endo-list {
-            display: grid;
-            gap: 12px;
-        }
+			<!-- KPIs -->
+			<section class="kpi-grid">
+				<div class="card">
+					<div class="kpi-label">Colaboradores Ativos</div>
+					<div class="kpi-value" id="kpiAtivos">0</div>
+				</div>
+				<div class="card">
+					<div class="kpi-label">Orçamento Anual Endomarketing</div>
+					<div class="kpi-value" id="kpiOrcamento">R$ 0,00</div>
+				</div>
+				<div class="card">
+					<div class="kpi-label">Total de Atestados</div>
+					<div class="kpi-value" id="kpiAtestados">0</div>
+				</div>
+				<div class="card">
+					<div class="kpi-label">Aguardando Exame de Retorno</div>
+					<div class="kpi-value" id="kpiExameRetorno">0</div>
+				</div>
+			</section>
 
-        .endo-item {
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 14px 16px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
+			<!-- SEÇÃO: ORÇAMENTO ANUAL DE ENDOMARKETING -->
+			<section class="card" id="secao-endomarketing-orcamento">
+				<h2>Orçamento Anual de Endomarketing</h2>
+				<p class="muted">
+					Total anual estimado: <strong id="endoTotalAnual">R$ 0,00</strong>
+					(<span id="endoTotalAtivos">0</span> colaboradores ativos)
+				</p>
+				<table>
+					<thead>
+						<tr>
+							<th>Campanha</th>
+							<th>Mês</th>
+							<th>Público</th>
+							<th>Elegíveis</th>
+							<th>Custo / Pessoa</th>
+							<th>Total</th>
+						</tr>
+					</thead>
+					<tbody id="tabelaOrcamentoEndo"></tbody>
+				</table>
+			</section>
 
-            .endo-item p {
-                color: var(--text-muted);
-                font-size: 0.85rem;
-                margin-top: 4px;
-            }
+			<!-- SEÇÃO: ATESTADOS (OCR) & ALERTAS DE RETORNO -->
+			<section class="card" id="secao-atestados">
+				<h2>Leitor de Atestado (OCR) & Alertas de Retorno</h2>
 
-        .btn-mini {
-            background: var(--primary);
-            color: #fff;
-            border: none;
-            padding: 7px 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 0.82rem;
-            font-weight: 600;
-        }
-    </style>
-</head>
-<body>
-    <header class="dash-header">
-        <div class="dash-topbar">
-            <div class="brand">
-                <span class="brand-name"><strong>GestãoRH</strong> Pro</span>
-            </div>
-            <div class="dash-user">
-                <span id="userName">Carregando...</span>
-                <span id="userRole" class="badge-role"></span>
-                <button type="button" id="logoutBtn" class="btn-logout">Sair</button>
-            </div>
-        </div>
-    </header>
+				<form id="formAtestado">
+					<div class="form-grid">
+						<div>
+							<label for="atestadoFuncionarioId">Colaborador</label>
+							<select id="atestadoFuncionarioId" required="required"></select>
+						</div>
 
-    <main class="dash-main">
-        <!-- Indicadores (apenas Gestor) -->
-        <section id="kpiSection" class="kpi-grid" hidden>
-            <div class="kpi-card">
-                <small>Colaboradores Ativos</small>
-                <strong id="kpiAtivos">0</strong>
-            </div>
-            <div class="kpi-card">
-                <small>Desligados</small>
-                <strong id="kpiDesligados">0</strong>
-            </div>
-            <div class="kpi-card">
-                <small>Folha Mensal Total</small>
-                <strong id="kpiFolha">R$ 0,00</strong>
-            </div>
-            <div class="kpi-card">
-                <small>Média de Desempenho</small>
-                <strong id="kpiMedia">0.0</strong>
-            </div>
-        </section>
+						<div>
+							<label for="atestadoArquivo">Imagem do Atestado (JPG/PNG)</label>
+							<input type="file" id="atestadoArquivo" accept="image/*" />
+							<small id="ocrStatus" class="muted">Selecione a imagem para leitura automática.</small>
+						</div>
 
-        <!-- Tabela de Funcionários -->
-        <section class="panel-card">
-            <h2 id="funcTitle">Colaboradores</h2>
-            <table>
-                <thead id="funcHead"></thead>
-                <tbody id="funcBody">
-                    <tr><td>Carregando dados...</td></tr>
-                </tbody>
-            </table>
-        </section>
+						<div>
+							<label for="atestadoDataInicio">Data de Início</label>
+							<input type="date" id="atestadoDataInicio" required="required" />
+						</div>
 
-        <!-- Ações de Endomarketing -->
-        <section class="panel-card">
-            <h2>Ações de Endomarketing</h2>
-            <div id="endoList" class="endo-list">
-                <p>Carregando campanhas...</p>
-            </div>
-        </section>
-    </main>
+						<div>
+							<label for="atestadoDias">Dias de Afastamento</label>
+							<input type="number" id="atestadoDias" min="1" required="required" />
+						</div>
 
-    <script src="dashboard.js?v=1"></script>
-</body>
+						<div>
+							<label for="atestadoCid">CID (opcional)</label>
+							<input type="text" id="atestadoCid" placeholder="Ex.: J11" />
+						</div>
+					</div>
+
+					<button class="btn" type="submit">Registrar e Validar Atestado</button>
+				</form>
+
+				<h3 style="margin-top: 22px;">Alertas de Retorno ao Trabalho (próximos 7 dias ou Exame Obrigatório)</h3>
+				<ul id="listaAlertasAtestados" class="alert-list"></ul>
+
+				<h3 style="margin-top: 20px;">Resumo Gerencial (LGPD — dados consolidados)</h3>
+				<p id="resumoGerencialAtestados" class="muted">Carregando indicadores...</p>
+			</section>
+
+			<!-- SEÇÃO: COLABORADORES -->
+			<section class="card" id="secao-funcionarios">
+				<h2>Colaboradores Cadastrados</h2>
+				<table>
+					<thead>
+						<tr>
+							<th>Nome</th>
+							<th>Área</th>
+							<th>Escala</th>
+							<th>Gênero</th>
+							<th>Mãe</th>
+							<th>Pai</th>
+							<th>Status</th>
+						</tr>
+					</thead>
+					<tbody id="tabelaFuncionarios"></tbody>
+				</table>
+			</section>
+		</div>
+
+		<!-- OCR no navegador (Tesseract.js) -->
+		<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+		<script src="dashboard.js"></script>
+	</body>
 </html>

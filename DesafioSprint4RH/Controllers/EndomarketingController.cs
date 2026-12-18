@@ -1,72 +1,101 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Sprint4RH.DTOs;
-using Sprint4RH.Services;
+using Microsoft.EntityFrameworkCore;
+using Sprint4RH.Data;
+using Sprint4RH.Models;
 
 namespace Sprint4RH.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
-    public class EndomarketingController : BaseApiController
+    public class EndomarketingController : ControllerBase
     {
-        private readonly EndomarketingService _endoService;
+        private readonly AppDbContext _context;
 
-        public EndomarketingController(EndomarketingService endoService)
+        public EndomarketingController(AppDbContext context)
         {
-            _endoService = endoService;
+            _context = context;
         }
 
-        // Visão Gestor: cria nova ação ou campanha de endomarketing
-        [HttpPost]
-        [Authorize(Roles = "Gestor")]
-        public async Task<IActionResult> CriarAcao([FromBody] CriarAcaoEndomarketingRequest request)
-        {
-            var criada = await _endoService.CriarAcaoAsync(request);
-            return Ok(criada);
-        }
-
-        // Visão Analista e Gestor: lista campanhas segmentadas pelo perfil logado
+        // GET: api/endomarketing (lista todas as ações cadastradas no banco)
         [HttpGet]
-        public async Task<IActionResult> ListarAcoes()
+        public async Task<IActionResult> Listar()
         {
-            var acoes = await _endoService.ListarPorPerfilAsync(ObterPerfilAutenticado());
+            var acoes = await _context.AcoesEndomarketing
+                .OrderBy(a => a.Id)
+                .ToListAsync();
+
             return Ok(acoes);
         }
 
-        // Visão Analista e Gestor: confirma engajamento/participação na campanha
-        [HttpPost("{id:int}/participar")]
-        public async Task<IActionResult> ConfirmarParticipacao(int id)
+        // GET: api/endomarketing/orcamento-anual (cálculo dinâmico baseado nos funcionários ativos)
+        [HttpGet("orcamento-anual")]
+        public async Task<IActionResult> ObterOrcamentoAnual()
         {
-            try
+            var ativos = await _context.Funcionarios
+                .Where(f => f.Ativo)
+                .ToListAsync();
+
+            var totalAtivos = ativos.Count;
+            var mulheres = ativos.Count(f =>
+                !string.IsNullOrWhiteSpace(f.Genero) &&
+                f.Genero.Equals("Feminino", StringComparison.OrdinalIgnoreCase));
+            var maes = ativos.Count(f => f.EhMae);
+            var pais = ativos.Count(f => f.EhPai);
+
+            var campanhas = new[]
             {
-                var atualizada = await _endoService.ConfirmarParticipacaoAsync(id);
-                return Ok(atualizada);
+                new { Titulo = "Dia das Mulheres", Mes = "Março", Publico = "Mulheres", Elegiveis = mulheres, CustoPorPessoa = 65m },
+                new { Titulo = "Dia das Mães", Mes = "Maio", Publico = "Mães", Elegiveis = maes, CustoPorPessoa = 90m },
+                new { Titulo = "Dia dos Pais", Mes = "Agosto", Publico = "Pais", Elegiveis = pais, CustoPorPessoa = 90m },
+                new { Titulo = "Confraternização de Fim de Ano", Mes = "Dezembro", Publico = "Todos", Elegiveis = totalAtivos, CustoPorPessoa = 180m }
             }
-            catch (KeyNotFoundException ex)
+            .Select(c => new
             {
-                return NotFound(new { erro = ex.Message });
-            }
-            catch (InvalidOperationException ex)
+                c.Titulo,
+                c.Mes,
+                c.Publico,
+                c.Elegiveis,
+                c.CustoPorPessoa,
+                OrcamentoTotal = c.Elegiveis * c.CustoPorPessoa
+            })
+            .ToList();
+
+            return Ok(new
             {
-                return BadRequest(new { erro = ex.Message });
-            }
+                TotalAtivos = totalAtivos,
+                TotalCampanhas = campanhas.Count,
+                OrcamentoAnualTotal = campanhas.Sum(c => c.OrcamentoTotal),
+                Campanhas = campanhas
+            });
         }
 
-        // Visão Gestor: encerra uma ação de endomarketing
-        [HttpPatch("{id:int}/encerrar")]
-        [Authorize(Roles = "Gestor")]
-        public async Task<IActionResult> EncerrarAcao(int id)
+        // POST: api/endomarketing (cadastra uma nova ação)
+        [HttpPost]
+        public async Task<IActionResult> Criar([FromBody] AcaoEndomarketing acao)
         {
-            try
-            {
-                await _endoService.EncerrarAcaoAsync(id);
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { erro = ex.Message });
-            }
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            _context.AcoesEndomarketing.Add(acao);
+            await _context.SaveChangesAsync();
+
+            return Ok(acao);
+        }
+
+        // DELETE: api/endomarketing/{id}
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Remover(int id)
+        {
+            var acao = await _context.AcoesEndomarketing.FindAsync(id);
+            if (acao == null)
+                return NotFound("Ação de endomarketing não encontrada.");
+
+            _context.AcoesEndomarketing.Remove(acao);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }

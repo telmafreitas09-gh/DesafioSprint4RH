@@ -9,8 +9,8 @@ namespace Sprint4RH.Data
     {
         public static async Task InicializarAsync(AppDbContext db)
         {
-            await db.Database.MigrateAsync();
-
+            // await db.Database.MigrateAsync();    
+            
             var senhaHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("123456")));
 
             if (!await db.Usuarios.AnyAsync(u => u.Email == "gestor@rh.com"))
@@ -28,7 +28,7 @@ namespace Sprint4RH.Data
             {
                 db.Usuarios.Add(new Usuario
                 {
-                    Nome = "Lucas Santos (Analista RH)",
+                    Nome = "Lucas Santos (Analista RH)",S
                     Email = "analista@rh.com",
                     SenhaHash = senhaHash,
                     Perfil = "Analista"
