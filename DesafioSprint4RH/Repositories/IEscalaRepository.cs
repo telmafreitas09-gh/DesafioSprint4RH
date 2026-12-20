@@ -6,7 +6,8 @@ namespace Sprint4RH.Repositories
     {
         Task<IEnumerable<EscalaTrabalho>> ObterTodasAsync();
         Task<IEnumerable<EscalaTrabalho>> ObterPorFuncionarioAsync(int funcionarioId);
-        Task<bool> ExisteEscalaNaDataAsync(int funcionarioId, DateOnly dataInicio);
+        Task<EscalaTrabalho?> ObterPorFuncionarioEDataAsync(int funcionarioId, DateOnly dataInicio);
         Task AdicionarAsync(EscalaTrabalho escala);
+        Task AtualizarAsync(EscalaTrabalho escala);
     }
 }

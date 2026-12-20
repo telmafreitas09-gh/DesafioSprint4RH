@@ -13,22 +13,28 @@ namespace Sprint4RH.Data
             
             var senhaHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("123456")));
 
-            if (!await db.Usuarios.AnyAsync(u => u.Email == "gestor@rh.com"))
+            // Usuária gestora: cria se não existir ou atualiza o nome se já existir
+            var gestora = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == "gestor@rh.com");
+            if (gestora == null)
             {
                 db.Usuarios.Add(new Usuario
                 {
-                    Nome = "Mariana Silva (Gestora RH)",
+                    Nome = "Telma Freitas",
                     Email = "gestor@rh.com",
                     SenhaHash = senhaHash,
                     Perfil = "Gestor"
                 });
+            }
+            else if (gestora.Nome != "Telma Freitas")
+            {
+                gestora.Nome = "Telma Freitas";
             }
 
             if (!await db.Usuarios.AnyAsync(u => u.Email == "analista@rh.com"))
             {
                 db.Usuarios.Add(new Usuario
                 {
-                    Nome = "Lucas Santos (Analista RH)",S
+                    Nome = "Lucas Santos (Analista RH)",
                     Email = "analista@rh.com",
                     SenhaHash = senhaHash,
                     Perfil = "Analista"
@@ -81,20 +87,55 @@ namespace Sprint4RH.Data
                 );
             }
 
-            if (!await db.AcoesEndomarketing.AnyAsync())
+            // A escala 5x2 é política de jornada (aba Escala), não ação de endomarketing
+            var acoesAntigas = await db.AcoesEndomarketing
+                .Where(a => a.Titulo.StartsWith("Nova Jornada 5x2"))
+                .ToListAsync();
+            db.AcoesEndomarketing.RemoveRange(acoesAntigas);
+
+            // Ações de endomarketing da empresa
+            var acoes = new[]
             {
-                db.AcoesEndomarketing.Add(new AcaoEndomarketing
+                new AcaoEndomarketing
                 {
-                    Titulo = "Nova Jornada 5x2 — Qualidade de Vida",
-                    Descricao = "A partir de 16/12/2026 passa a vigorar oficialmente a escala 5x2 com dois dias consecutivos de descanso para toda a equipe.",
-                    Categoria = "Cultura",
-                    DataAcao = new DateTime(2026, 12, 16),
-                    PublicoAlvo = "Todos",
-                    Ativa = true
-                });
+                    Titulo = "Dia das Mulheres",
+                    Descricao = "Homenagem e presente para todas as colaboradoras, valorizando a presença feminina na empresa.",
+                    Categoria = "Reconhecimento",
+                    DataAcao = new DateTime(2027, 3, 8)
+                },
+                new AcaoEndomarketing
+                {
+                    Titulo = "Dia das Mães",
+                    Descricao = "Homenagem e presente para as colaboradoras que são mães.",
+                    Categoria = "Reconhecimento",
+                    DataAcao = new DateTime(2027, 5, 9)
+                },
+                new AcaoEndomarketing
+                {
+                    Titulo = "Dia dos Pais",
+                    Descricao = "Homenagem e presente para os colaboradores que são pais.",
+                    Categoria = "Reconhecimento",
+                    DataAcao = new DateTime(2027, 8, 8)
+                }
+            };
+
+            foreach (var acao in acoes)
+            {
+                if (!await db.AcoesEndomarketing.AnyAsync(a => a.Titulo == acao.Titulo))
+                    db.AcoesEndomarketing.Add(acao);
             }
 
             await db.SaveChangesAsync();
+
+            // Colaboradores antigos sem matrícula recebem uma no padrão RH-ANO-0000
+            var semMatricula = await db.Funcionarios.Where(f => f.Matricula == "").ToListAsync();
+            foreach (var funcionario in semMatricula)
+            {
+                funcionario.Matricula = $"RH-{funcionario.DataContratacao.Year}-{funcionario.Id:D4}";
+            }
+
+            if (semMatricula.Count > 0)
+                await db.SaveChangesAsync();
         }
     }
 }

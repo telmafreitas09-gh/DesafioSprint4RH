@@ -10,6 +10,19 @@ namespace Sprint4RH.Services
         private readonly IFuncionarioRepository _funcRepo;
         private static readonly DateOnly DataCorte5x2 = new(2026, 12, 16);
 
+        // Política 5x2: a empresa funciona de domingo a domingo e cada
+        // colaborador trabalha 5 dias e folga 2 dias seguidos
+        public static readonly string[] FolgasPermitidas =
+        {
+            "Domingo e Segunda",
+            "Segunda e Terça",
+            "Terça e Quarta",
+            "Quarta e Quinta",
+            "Quinta e Sexta",
+            "Sexta e Sábado",
+            "Sábado e Domingo"
+        };
+
         public EscalaService(
             IEscalaRepository escalaRepo,
             IFuncionarioRepository funcRepo)
@@ -34,19 +47,30 @@ namespace Sprint4RH.Services
                     "Diretriz de RH: A partir de 16/12/2026, todas as escalas devem seguir obrigatoriamente o regime 5x2.");
             }
 
-            if (await _escalaRepo.ExisteEscalaNaDataAsync(request.FuncionarioId, request.DataInicioVigencia))
-                throw new InvalidOperationException("Já existe uma escala cadastrada para este funcionário nesta data de início.");
+            // Folga precisa ser um dos pares de dias seguidos permitidos
+            var folga = FolgasPermitidas.FirstOrDefault(f =>
+                f.Equals(request.DiasFolga.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException(
+                    "Na escala 5x2 a folga deve ser de dois dias seguidos (ex.: 'Segunda e Terça').");
 
-            var folgasValidas = new[] { "Sábado e Domingo", "Domingo e Segunda", "Sexta e Sábado" };
-            if (!folgasValidas.Contains(request.DiasFolga.Trim(), StringComparer.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Na escala 5x2, as folgas devem ser: 'Sábado e Domingo', 'Domingo e Segunda' ou 'Sexta e Sábado'.");
+            var modelo = request.DataInicioVigencia >= DataCorte5x2 ? "5x2" : request.ModeloEscala.Trim();
+
+            // Se já existe escala nessa data, apenas atualiza a folga
+            var existente = await _escalaRepo.ObterPorFuncionarioEDataAsync(func.Id, request.DataInicioVigencia);
+            if (existente != null)
+            {
+                existente.ModeloEscala = modelo;
+                existente.DiasFolga = folga;
+                await _escalaRepo.AtualizarAsync(existente);
+                return Mapear(existente, func.Nome, func.Area);
+            }
 
             var escala = new EscalaTrabalho
             {
                 FuncionarioId = func.Id,
-                ModeloEscala = request.DataInicioVigencia >= DataCorte5x2 ? "5x2" : request.ModeloEscala.Trim(),
+                ModeloEscala = modelo,
                 DataInicioVigencia = request.DataInicioVigencia,
-                DiasFolga = request.DiasFolga.Trim(),
+                DiasFolga = folga,
                 ObservacaoFeriado = "Escala validada pelas diretrizes internas de RH."
             };
 

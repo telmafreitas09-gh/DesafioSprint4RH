@@ -32,15 +32,21 @@ namespace Sprint4RH.Repositories
                 .ToListAsync();
         }
 
-        public async Task<bool> ExisteEscalaNaDataAsync(int funcionarioId, DateOnly dataInicio)
+        public async Task<EscalaTrabalho?> ObterPorFuncionarioEDataAsync(int funcionarioId, DateOnly dataInicio)
         {
             return await _context.EscalasTrabalho
-                .AnyAsync(e => e.FuncionarioId == funcionarioId && e.DataInicioVigencia == dataInicio);
+                .FirstOrDefaultAsync(e => e.FuncionarioId == funcionarioId && e.DataInicioVigencia == dataInicio);
         }
 
         public async Task AdicionarAsync(EscalaTrabalho escala)
         {
             await _context.EscalasTrabalho.AddAsync(escala);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task AtualizarAsync(EscalaTrabalho escala)
+        {
+            _context.EscalasTrabalho.Update(escala);
             await _context.SaveChangesAsync();
         }
     }

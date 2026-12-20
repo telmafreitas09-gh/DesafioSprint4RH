@@ -48,8 +48,7 @@ namespace Sprint4RH.Controllers
             {
                 new { Titulo = "Dia das Mulheres", Mes = "Março", Publico = "Mulheres", Elegiveis = mulheres, CustoPorPessoa = 65m },
                 new { Titulo = "Dia das Mães", Mes = "Maio", Publico = "Mães", Elegiveis = maes, CustoPorPessoa = 90m },
-                new { Titulo = "Dia dos Pais", Mes = "Agosto", Publico = "Pais", Elegiveis = pais, CustoPorPessoa = 90m },
-                new { Titulo = "Confraternização de Fim de Ano", Mes = "Dezembro", Publico = "Todos", Elegiveis = totalAtivos, CustoPorPessoa = 180m }
+                new { Titulo = "Dia dos Pais", Mes = "Agosto", Publico = "Pais", Elegiveis = pais, CustoPorPessoa = 90m }
             }
             .Select(c => new
             {
