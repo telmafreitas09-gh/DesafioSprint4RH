@@ -84,5 +84,17 @@ namespace Sprint4RH.Models
         public double NotaDesempenho { get; set; }
 
         public bool Ativo { get; set; } = true;
+
+        // Analista responsável pela carteira deste colaborador
+        public int? AnalistaId { get; set; }
+
+        [ForeignKey(nameof(AnalistaId))]
+        public Usuario? Analista { get; set; }
+
+        // Vaga que este colaborador preencheu (vazio = cadastrado sem vaga)
+        public int? VagaId { get; set; }
+
+        [ForeignKey(nameof(VagaId))]
+        public Vaga? Vaga { get; set; }
     }
 }

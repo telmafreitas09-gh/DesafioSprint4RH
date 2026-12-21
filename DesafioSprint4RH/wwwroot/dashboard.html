@@ -4,7 +4,7 @@
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<title>GestãoRH Pro — Painel</title>
-	<link rel="stylesheet" href="dashboard.css?v=2" />
+	<link rel="stylesheet" href="dashboard.css?v=7" />
 </head>
 <body>
 	<!-- Cabeçalho (mesma identidade do login) -->
@@ -30,6 +30,8 @@
 						<small id="perfilUsuario">Perfil</small>
 					</span>
 				</div>
+				<a href="visao-geral.html" class="theme-btn so-gestor">📊 Visão Geral</a>
+				<a href="index.html" class="theme-btn" title="Voltar para os cartões da tela inicial">🪪 Cartões</a>
 				<button type="button" id="themeToggle" class="theme-btn">
 					<span id="themeIcon">🌙</span>
 					<span id="themeLabel">Escuro</span>
@@ -82,6 +84,7 @@
 		<nav class="tabs" role="tablist">
 			<button type="button" class="tab active" data-aba="colaboradores">👥 Colaboradores</button>
 			<button type="button" class="tab" data-aba="escala">📅 Escala de Folga</button>
+			<button type="button" class="tab" data-aba="vagas">💼 Vagas</button>
 			<button type="button" class="tab" data-aba="endomarketing">🎉 Endomarketing</button>
 			<button type="button" class="tab" data-aba="afastamentos">🩺 Afastamentos</button>
 		</nav>
@@ -93,8 +96,135 @@
 					<h2>Colaboradores</h2>
 					<p class="muted">Equipe cadastrada no sistema.</p>
 				</div>
-				<input type="search" id="buscaColaborador" class="busca" placeholder="🔎 Buscar por nome, cargo ou área" />
+				<div class="painel-acoes">
+					<input type="search" id="buscaColaborador" class="busca" placeholder="🔎 Buscar por nome, cargo ou área" />
+					<button type="button" id="btnNovoColaborador" class="btn">＋ Novo colaborador</button>
+				</div>
 			</div>
+
+			<!-- Cadastro / edição de colaborador -->
+			<form id="formColaborador" class="form-acao" hidden>
+				<h3 id="tituloFormColaborador">Novo colaborador</h3>
+				<p id="avisoVaga" class="aviso-vaga" hidden></p>
+
+				<p class="form-secao">Dados pessoais</p>
+				<div class="form-grid">
+					<div>
+						<label for="colNome">Nome completo</label>
+						<input type="text" id="colNome" maxlength="120" required />
+					</div>
+					<div>
+						<label for="colCpf">CPF</label>
+						<input type="text" id="colCpf" maxlength="14" placeholder="000.000.000-00" required />
+					</div>
+					<div>
+						<label for="colGenero">Gênero</label>
+						<select id="colGenero">
+							<option>Feminino</option>
+							<option>Masculino</option>
+							<option>Outro</option>
+							<option>Não informado</option>
+						</select>
+					</div>
+					<div>
+						<label for="colTelefone">Telefone</label>
+						<input type="text" id="colTelefone" maxlength="20" placeholder="(71) 90000-0000" />
+					</div>
+					<div>
+						<label for="colEmail">E-mail (opcional)</label>
+						<input type="email" id="colEmail" maxlength="120" placeholder="Se vazio, é gerado automaticamente" />
+					</div>
+					<div class="checks">
+						<label class="check"><input type="checkbox" id="colEhMae" /> É mãe</label>
+						<label class="check"><input type="checkbox" id="colEhPai" /> É pai</label>
+					</div>
+				</div>
+
+				<p class="form-secao">Trabalho</p>
+				<div class="form-grid">
+					<div>
+						<label for="colCargo">Cargo</label>
+						<select id="colCargo" required></select>
+						<input type="text" id="colCargoOutro" class="campo-outro" maxlength="80" placeholder="Digite o novo cargo" hidden />
+					</div>
+					<div>
+						<label for="colArea">Área</label>
+						<select id="colArea" required></select>
+						<input type="text" id="colAreaOutro" class="campo-outro" maxlength="80" placeholder="Digite a nova área" hidden />
+					</div>
+					<div>
+						<label for="colContrato">Tipo de contrato</label>
+						<select id="colContrato">
+							<option>CLT</option>
+							<option>PJ</option>
+							<option>Estágio</option>
+							<option>Temporário</option>
+							<option>Aprendiz</option>
+						</select>
+					</div>
+					<div>
+						<label for="colAdmissao">Data de admissão</label>
+						<input type="date" id="colAdmissao" required />
+					</div>
+					<div class="so-gestor">
+						<label for="colAnalista">Analista responsável</label>
+						<select id="colAnalista"></select>
+					</div>
+				</div>
+
+				<p class="form-secao">Endereço</p>
+				<div class="form-grid">
+					<div>
+						<label for="colCep">CEP</label>
+						<div class="campo-com-botao">
+							<input type="text" id="colCep" maxlength="9" placeholder="00000-000" inputmode="numeric" />
+							<button type="button" id="btnBuscarCep" class="btn btn-secundario" title="Buscar endereço">🔎</button>
+						</div>
+						<small id="cepStatus" class="muted">Digite o CEP para preencher o endereço.</small>
+					</div>
+					<div>
+						<label for="colLogradouro">Logradouro</label>
+						<input type="text" id="colLogradouro" maxlength="150" />
+					</div>
+					<div>
+						<label for="colCidade">Cidade</label>
+						<input type="text" id="colCidade" maxlength="80" />
+					</div>
+					<div>
+						<label for="colUf">UF</label>
+						<input type="text" id="colUf" maxlength="2" />
+					</div>
+				</div>
+
+				<div class="so-gestor">
+					<p class="form-secao">Remuneração e desempenho (somente gestora)</p>
+					<div class="form-grid">
+						<div>
+							<label for="colSalario">Salário base (R$)</label>
+							<input type="number" id="colSalario" min="0" step="0.01" value="0" />
+						</div>
+						<div>
+							<label for="colVt">Vale-transporte (R$)</label>
+							<input type="number" id="colVt" min="0" step="0.01" value="0" />
+						</div>
+						<div>
+							<label for="colVr">Vale-refeição (R$)</label>
+							<input type="number" id="colVr" min="0" step="0.01" value="0" />
+						</div>
+						<div>
+							<label for="colNota">Nota de desempenho (0 a 5)</label>
+							<input type="number" id="colNota" min="0" max="5" step="0.1" value="0" />
+							<small class="muted">0 = ainda não avaliado</small>
+						</div>
+					</div>
+				</div>
+				<p class="muted so-analista">Salário, benefícios e nota de desempenho são preenchidos pela gestora.</p>
+
+				<div class="form-botoes">
+					<button type="submit" class="btn">Salvar colaborador</button>
+					<button type="button" id="btnCancelarColaborador" class="btn btn-secundario">Cancelar</button>
+				</div>
+			</form>
 
 			<div class="tabela-box">
 				<table>
@@ -106,12 +236,14 @@
 							<th>Área</th>
 							<th>Contrato</th>
 							<th>Admissão</th>
+							<th class="so-gestor">Analista</th>
 							<th class="so-gestor">Custo mensal</th>
 							<th>Status</th>
+							<th>Ações</th>
 						</tr>
 					</thead>
 					<tbody id="tabelaColaboradores">
-						<tr><td colspan="8" class="vazio">Carregando colaboradores...</td></tr>
+						<tr><td colspan="9" class="vazio">Carregando colaboradores...</td></tr>
 					</tbody>
 				</table>
 			</div>
@@ -129,6 +261,22 @@
 				</div>
 			</div>
 
+			<div class="caixa-lei">
+				<strong>⚖️ O que diz a lei sobre o domingo</strong>
+				<p>
+					O descanso semanal deve ser <strong>preferencialmente aos domingos</strong> (Constituição, art. 7º, XV; CLT, art. 67).
+					Quem trabalha aos domingos fica em escala de revezamento e precisa ter um domingo de folga
+					pelo menos <strong>a cada 3 semanas</strong> (Lei 10.101/2000, art. 6º) — e, para as mulheres,
+					<strong>a cada 2 semanas</strong> (CLT, art. 386).
+				</p>
+				<p>
+					Para programar o domingo de folga, defina uma folga que inclua o domingo com a data em que ela começa a valer
+					e, depois, volte a folga normal na semana seguinte.
+				</p>
+			</div>
+
+			<ul id="alertasDomingo" class="alert-list"></ul>
+
 			<h3 class="subtitulo">Equipe trabalhando em cada dia da semana</h3>
 			<div class="semana" id="coberturaSemana"></div>
 			<p class="muted" id="semFolgaAviso"></p>
@@ -142,14 +290,77 @@
 							<th>Colaborador</th>
 							<th>Área</th>
 							<th>Folga atual</th>
+							<th>Domingo de folga</th>
 							<th class="so-gestor">Nova folga</th>
 							<th class="so-gestor">Vale a partir de</th>
 							<th class="so-gestor"></th>
 						</tr>
 					</thead>
 					<tbody id="tabelaEscala">
-						<tr><td colspan="6" class="vazio">Carregando escalas...</td></tr>
+						<tr><td colspan="7" class="vazio">Carregando escalas...</td></tr>
 					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<!-- ABA: VAGAS -->
+		<section id="aba-vagas" class="painel card" hidden>
+			<div class="painel-topo">
+				<div>
+					<h2>Vagas</h2>
+					<p class="muted so-analista">Abra as vagas sob sua responsabilidade e feche quando forem preenchidas.</p>
+					<p class="muted so-gestor">Todas as vagas da equipe. O resumo de cada analista fica nos cartões da tela inicial (🪪 Cartões).</p>
+				</div>
+				<button type="button" id="btnNovaVaga" class="btn">＋ Nova vaga</button>
+			</div>
+
+			<form id="formVaga" class="form-acao" hidden>
+				<div class="form-grid">
+					<div>
+						<label for="vagaCargo">Cargo</label>
+						<select id="vagaCargo" required></select>
+						<input type="text" id="vagaCargoOutro" class="campo-outro" maxlength="80" placeholder="Digite o novo cargo" hidden />
+					</div>
+					<div>
+						<label for="vagaArea">Área</label>
+						<select id="vagaArea" required></select>
+						<input type="text" id="vagaAreaOutro" class="campo-outro" maxlength="80" placeholder="Digite a nova área" hidden />
+					</div>
+					<div>
+						<label for="vagaPosicoes">Posições</label>
+						<input type="number" id="vagaPosicoes" min="1" max="100" value="1" required />
+					</div>
+					<div>
+						<label for="vagaAbertura">Data de abertura</label>
+						<input type="date" id="vagaAbertura" required />
+					</div>
+					<div class="so-gestor">
+						<label for="vagaAnalista">Analista responsável</label>
+						<select id="vagaAnalista"></select>
+					</div>
+				</div>
+				<div class="botoes-linha">
+					<button type="submit" class="btn">Salvar vaga</button>
+					<button type="button" class="btn btn-secundario" id="btnCancelarVaga">Cancelar</button>
+				</div>
+			</form>
+
+			<h3>Vagas</h3>
+			<div class="tabela-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>Cargo</th>
+							<th>Área</th>
+							<th class="so-gestor">Analista</th>
+							<th>Abertura</th>
+							<th>Situação</th>
+							<th>Preenchidas</th>
+							<th>Tempo</th>
+							<th>Ações</th>
+						</tr>
+					</thead>
+					<tbody id="tabelaVagas"></tbody>
 				</table>
 			</div>
 		</section>
@@ -159,19 +370,68 @@
 			<div class="painel-topo">
 				<div>
 					<h2>Ações de Endomarketing</h2>
-					<p class="muted">Campanhas e ações internas para engajar a equipe.</p>
+					<p class="muted">Clique em uma ação para ver os detalhes.</p>
 				</div>
+				<button type="button" id="btnNovaAcao" class="btn">＋ Nova ação</button>
 			</div>
+
+			<!-- Cadastro de ação (analista envia para validação; gestora aprova direto) -->
+			<form id="formAcao" class="form-acao" hidden>
+				<h3>Nova ação de endomarketing</h3>
+				<p class="muted so-analista">A ação será enviada para a gestora validar antes de entrar no orçamento.</p>
+				<div class="form-grid">
+					<div>
+						<label for="acaoTitulo">Título</label>
+						<input type="text" id="acaoTitulo" maxlength="120" placeholder="Ex.: Dia do Colaborador" required />
+					</div>
+					<div>
+						<label for="acaoData">Data da ação</label>
+						<input type="date" id="acaoData" required />
+					</div>
+					<div>
+						<label for="acaoCategoria">Categoria</label>
+						<select id="acaoCategoria">
+							<option>Reconhecimento</option>
+							<option>Engajamento</option>
+							<option>Bem-Estar</option>
+							<option>Cultura</option>
+						</select>
+					</div>
+					<div>
+						<label for="acaoPublico">Público</label>
+						<select id="acaoPublico">
+							<option>Todos</option>
+							<option>Mulheres</option>
+							<option>Mães</option>
+							<option>Pais</option>
+						</select>
+					</div>
+					<div>
+						<label for="acaoCusto">Custo por pessoa (R$)</label>
+						<input type="number" id="acaoCusto" min="0" step="0.01" value="0" required />
+					</div>
+				</div>
+				<label for="acaoDescricao">Descrição</label>
+				<textarea id="acaoDescricao" maxlength="500" rows="3" placeholder="Explique a ação em poucas palavras" required></textarea>
+				<div class="form-botoes">
+					<button type="submit" class="btn">Salvar ação</button>
+					<button type="button" id="btnCancelarAcao" class="btn btn-secundario">Cancelar</button>
+				</div>
+			</form>
 
 			<div class="acoes-grid" id="listaAcoes">
 				<p class="muted">Carregando ações...</p>
 			</div>
 
-			<h3 class="subtitulo">Orçamento anual</h3>
+			<!-- Detalhes da ação clicada -->
+			<div id="detalheAcao" class="detalhe-acao" hidden></div>
+
+			<h3 class="subtitulo">Orçamento anual (ações aprovadas)</h3>
 			<p class="muted">
-				Total estimado: <strong id="endoTotalAnual">R$ 0,00</strong>
+				Total aprovado: <strong id="endoTotalAnual">R$ 0,00</strong>
 				(<span id="endoTotalAtivos">0</span> colaboradores ativos)
 			</p>
+			<p class="muted" id="endoPendente"></p>
 			<div class="tabela-box">
 				<table>
 					<thead>
@@ -189,12 +449,15 @@
 			</div>
 		</section>
 
-		<!-- ABA: AFASTAMENTOS (estrutura será definida depois) -->
+		<!-- ABA: AFASTAMENTOS -->
 		<section id="aba-afastamentos" class="painel card" hidden>
 			<div class="painel-topo">
 				<div>
-					<h2>Controle de Afastamentos</h2>
-					<p class="muted">Registro de atestados com leitura automática (OCR) e alertas de retorno.</p>
+					<h2>Registro de Afastamentos</h2>
+					<p class="muted">
+						Envie a foto do atestado: o sistema lê a data, os dias de afastamento e o CID.
+						Confira os campos antes de salvar.
+					</p>
 				</div>
 			</div>
 
@@ -205,8 +468,8 @@
 						<select id="atestadoFuncionarioId" required></select>
 					</div>
 					<div>
-						<label for="atestadoArquivo">Imagem do atestado (JPG/PNG)</label>
-						<input type="file" id="atestadoArquivo" accept="image/*" />
+						<label for="atestadoArquivo">Atestado (foto JPG/PNG ou PDF)</label>
+						<input type="file" id="atestadoArquivo" accept="image/jpeg,image/png,application/pdf,.pdf" />
 						<small id="ocrStatus" class="muted">Selecione a imagem para leitura automática.</small>
 					</div>
 					<div>
@@ -225,11 +488,8 @@
 				<button class="btn" type="submit">Registrar atestado</button>
 			</form>
 
-			<h3 class="subtitulo">Alertas de retorno (próximos 7 dias ou exame obrigatório)</h3>
-			<ul id="listaAlertasAtestados" class="alert-list"></ul>
-
-			<h3 class="subtitulo">Resumo gerencial (LGPD — dados consolidados)</h3>
-			<p id="resumoGerencialAtestados" class="muted">Carregando indicadores...</p>
+			<!-- Resultado do último registro -->
+			<div id="resultadoAtestado" class="detalhe-acao" hidden></div>
 		</section>
 	</main>
 
@@ -238,6 +498,8 @@
 
 	<!-- OCR no navegador (Tesseract.js) -->
 	<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-	<script src="dashboard.js?v=2"></script>
+	<!-- Leitura de PDF no navegador (pdf.js) -->
+	<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+	<script src="dashboard.js?v=11"></script>
 </body>
 </html>

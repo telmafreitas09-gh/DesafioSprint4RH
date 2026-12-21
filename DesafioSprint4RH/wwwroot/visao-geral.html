@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>GestãoRH Pro — Visão Geral</title>
+	<link rel="stylesheet" href="dashboard.css?v=7" />
+	<link rel="stylesheet" href="visao-geral.css?v=1" />
+</head>
+<body>
+	<!-- Cabeçalho (mesma identidade do login) -->
+	<header class="hero">
+		<nav class="topbar">
+			<div class="brand">
+				<span class="brand-icon" aria-hidden="true">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<circle cx="9" cy="8" r="3"></circle>
+						<circle cx="17" cy="9" r="2.5"></circle>
+						<path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"></path>
+						<path d="M15 19c0-2.2 1.8-4 4-4 1.2 0 2.3.5 3 1.4"></path>
+					</svg>
+				</span>
+				<span class="brand-name"><strong>GestãoRH</strong> Pro</span>
+			</div>
+
+			<div class="topbar-actions">
+				<div class="user-chip">
+					<span class="user-avatar" id="avatarUsuario">?</span>
+					<span class="user-info">
+						<strong id="nomeUsuario">Usuário</strong>
+						<small>Visão Gestora</small>
+					</span>
+				</div>
+				<a href="dashboard.html" class="theme-btn">← Voltar ao painel</a>
+				<button type="button" id="themeToggle" class="theme-btn">
+					<span id="themeIcon">🌙</span>
+					<span id="themeLabel">Escuro</span>
+				</button>
+				<button type="button" id="btnSair" class="btn-sair">Sair</button>
+			</div>
+		</nav>
+
+		<div class="hero-text">
+			<p class="eyebrow">📊 VISÃO GERAL DA GESTORA</p>
+			<h1>Sua equipe em números</h1>
+			<p class="subtitle">Um resumo visual de pessoas, escalas, endomarketing e afastamentos.</p>
+		</div>
+	</header>
+
+	<main class="container">
+		<!-- Números principais -->
+		<section class="kpi-grid">
+			<div class="kpi-card">
+				<span class="kpi-icon">👥</span>
+				<div>
+					<div class="kpi-label">Colaboradores ativos</div>
+					<div class="kpi-value" id="kpiAtivos">0</div>
+				</div>
+			</div>
+			<div class="kpi-card">
+				<span class="kpi-icon">💰</span>
+				<div>
+					<div class="kpi-label">Custo mensal da folha</div>
+					<div class="kpi-value" id="kpiFolha">R$ 0,00</div>
+				</div>
+			</div>
+			<div class="kpi-card">
+				<span class="kpi-icon">⭐</span>
+				<div>
+					<div class="kpi-label">Média de desempenho</div>
+					<div class="kpi-value" id="kpiDesempenho">0</div>
+				</div>
+			</div>
+			<div class="kpi-card">
+				<span class="kpi-icon">🎉</span>
+				<div>
+					<div class="kpi-label">Orçamento endomarketing</div>
+					<div class="kpi-value" id="kpiOrcamento">R$ 0,00</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Gráficos -->
+		<section class="graficos-grid">
+			<article class="card grafico-card">
+				<h2>Ativos e inativos</h2>
+				<p class="muted">Situação do quadro de colaboradores.</p>
+				<div class="grafico-box"><canvas id="graficoStatus" aria-label="Gráfico de colaboradores ativos e inativos"></canvas></div>
+			</article>
+
+			<article class="card grafico-card">
+				<h2>Colaboradores por área</h2>
+				<p class="muted">Somente colaboradores ativos.</p>
+				<div class="grafico-box"><canvas id="graficoAreas" aria-label="Gráfico de colaboradores por área"></canvas></div>
+			</article>
+
+			<article class="card grafico-card grafico-largo">
+				<h2>Equipe trabalhando em cada dia (escala 5x2)</h2>
+				<p class="muted">Considera a folga que vale hoje para cada colaborador.</p>
+				<div class="grafico-box"><canvas id="graficoSemana" aria-label="Gráfico de pessoas trabalhando por dia da semana"></canvas></div>
+			</article>
+
+			<article class="card grafico-card">
+				<h2>Evolução do quadro</h2>
+				<p class="muted">Total de contratações acumuladas por ano.</p>
+				<div class="grafico-box"><canvas id="graficoEvolucao" aria-label="Gráfico de evolução das contratações"></canvas></div>
+			</article>
+
+			<article class="card grafico-card">
+				<h2>Orçamento de endomarketing</h2>
+				<p class="muted">Divisão do orçamento anual por ação.</p>
+				<div class="grafico-box"><canvas id="graficoOrcamento" aria-label="Gráfico do orçamento por ação"></canvas></div>
+			</article>
+		</section>
+
+		<!-- Indicadores de conformidade e afastamentos -->
+		<section class="card">
+			<h2>Domingo de folga e afastamentos</h2>
+			<p class="muted">Acompanhamento da lei (CLT art. 386 e Lei 10.101/2000) e dos atestados registrados.</p>
+			<div class="status-grid">
+				<div class="status-item status-ok">
+					<span>✔</span>
+					<div><strong id="qtdConforme">0</strong><small>com domingo de folga no prazo</small></div>
+				</div>
+				<div class="status-item status-alerta">
+					<span>⚠</span>
+					<div><strong id="qtdAlerta">0</strong><small>sem domingo de folga no prazo</small></div>
+				</div>
+				<div class="status-item status-neutro">
+					<span>📅</span>
+					<div><strong id="qtdSemEscala">0</strong><small>sem folga definida</small></div>
+				</div>
+				<div class="status-item status-neutro">
+					<span>🩺</span>
+					<div><strong id="qtdAtestados">0</strong><small>atestados registrados</small></div>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+	<script src="visao-geral.js?v=2"></script>
+</body>
+</html>

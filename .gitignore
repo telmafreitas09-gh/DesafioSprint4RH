@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Atestados enviados pelo sistema (dados pessoais, não versionar)
+DesafioSprint4RH/Uploads/
+
+# Configuração local do Claude Code
+.claude/

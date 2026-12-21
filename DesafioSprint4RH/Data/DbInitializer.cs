@@ -9,8 +9,9 @@ namespace Sprint4RH.Data
     {
         public static async Task InicializarAsync(AppDbContext db)
         {
-            // await db.Database.MigrateAsync();    
-            
+            // Cria ou atualiza as tabelas do banco conforme as migrations
+            await db.Database.MigrateAsync();
+
             var senhaHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("123456")));
 
             // Usuária gestora: cria se não existir ou atualiza o nome se já existir
@@ -30,16 +31,27 @@ namespace Sprint4RH.Data
                 gestora.Nome = "Telma Freitas";
             }
 
-            if (!await db.Usuarios.AnyAsync(u => u.Email == "analista@rh.com"))
+            // Analistas da equipe (são as mesmas dos cartões da tela de login)
+            var analistas = new[]
             {
-                db.Usuarios.Add(new Usuario
+                ("Mariana Costa", "mariana@rh.com"),
+                ("Rodrigo Lima", "rodrigo@rh.com"),
+                ("Ana Ferreira", "ana@rh.com"),
+                ("João Pereira", "joao@rh.com")
+            };
+
+            foreach (var (nome, email) in analistas)
+            {
+                if (!await db.Usuarios.AnyAsync(u => u.Email == email))
                 {
-                    Nome = "Lucas Santos (Analista RH)",
-                    Email = "analista@rh.com",
-                    SenhaHash = senhaHash,
-                    Perfil = "Analista"
-                });
+                    db.Usuarios.Add(new Usuario { Nome = nome, Email = email, SenhaHash = senhaHash, Perfil = "Analista" });
+                }
             }
+
+            // O analista de exemplo antigo foi substituído pela equipe acima
+            var analistaAntigo = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == "analista@rh.com");
+            if (analistaAntigo != null)
+                db.Usuarios.Remove(analistaAntigo);
 
             if (!await db.Funcionarios.AnyAsync())
             {
@@ -101,28 +113,43 @@ namespace Sprint4RH.Data
                     Titulo = "Dia das Mulheres",
                     Descricao = "Homenagem e presente para todas as colaboradoras, valorizando a presença feminina na empresa.",
                     Categoria = "Reconhecimento",
-                    DataAcao = new DateTime(2027, 3, 8)
+                    DataAcao = new DateTime(2027, 3, 8),
+                    PublicoAlvo = "Mulheres",
+                    CustoPorPessoa = 65m
                 },
                 new AcaoEndomarketing
                 {
                     Titulo = "Dia das Mães",
                     Descricao = "Homenagem e presente para as colaboradoras que são mães.",
                     Categoria = "Reconhecimento",
-                    DataAcao = new DateTime(2027, 5, 9)
+                    DataAcao = new DateTime(2027, 5, 9),
+                    PublicoAlvo = "Mães",
+                    CustoPorPessoa = 90m
                 },
                 new AcaoEndomarketing
                 {
                     Titulo = "Dia dos Pais",
                     Descricao = "Homenagem e presente para os colaboradores que são pais.",
                     Categoria = "Reconhecimento",
-                    DataAcao = new DateTime(2027, 8, 8)
+                    DataAcao = new DateTime(2027, 8, 8),
+                    PublicoAlvo = "Pais",
+                    CustoPorPessoa = 90m
                 }
             };
 
+            // Cria a ação se não existir; se já existir sem custo, completa público e custo
             foreach (var acao in acoes)
             {
-                if (!await db.AcoesEndomarketing.AnyAsync(a => a.Titulo == acao.Titulo))
+                var existente = await db.AcoesEndomarketing.FirstOrDefaultAsync(a => a.Titulo == acao.Titulo);
+                if (existente == null)
+                {
                     db.AcoesEndomarketing.Add(acao);
+                }
+                else if (existente.CustoPorPessoa == 0)
+                {
+                    existente.PublicoAlvo = acao.PublicoAlvo;
+                    existente.CustoPorPessoa = acao.CustoPorPessoa;
+                }
             }
 
             await db.SaveChangesAsync();
@@ -136,6 +163,58 @@ namespace Sprint4RH.Data
 
             if (semMatricula.Count > 0)
                 await db.SaveChangesAsync();
+
+            var equipe = await db.Usuarios
+                .Where(u => u.Perfil == "Analista")
+                .OrderBy(u => u.Id)
+                .ToListAsync();
+
+            if (equipe.Count == 0)
+                return;
+
+            // Colaboradores sem analista são distribuídos entre a equipe
+            var semAnalista = await db.Funcionarios.Where(f => f.AnalistaId == null).OrderBy(f => f.Id).ToListAsync();
+            for (var i = 0; i < semAnalista.Count; i++)
+            {
+                semAnalista[i].AnalistaId = equipe[i % equipe.Count].Id;
+            }
+
+            // Vagas de exemplo para o indicador "vagas x tempo de fechamento"
+            if (!await db.Vagas.AnyAsync())
+            {
+                var hoje = DateOnly.FromDateTime(DateTime.Today);
+                var vagasExemplo = new (string Cargo, string Area, int DiasAtras, int? DiasParaFechar)[]
+                {
+                    ("Vendedor", "Vendas", 40, 18),
+                    ("Estoquista", "Estoque", 12, null),
+                    ("Supervisor", "Vendas", 50, 35),
+                    ("Auxiliar Administrativo", "Administrativo", 25, 10),
+                    ("Líder de Equipe", "Estoque", 8, null),
+                    ("Vendedor", "Vendas", 15, 9),
+                    ("Auxiliar Administrativo", "Administrativo", 5, null),
+                    ("Estoquista", "Estoque", 30, 21)
+                };
+
+                for (var i = 0; i < vagasExemplo.Length; i++)
+                {
+                    var v = vagasExemplo[i];
+                    var abertura = hoje.AddDays(-v.DiasAtras);
+
+                    db.Vagas.Add(new Vaga
+                    {
+                        Cargo = v.Cargo,
+                        Area = v.Area,
+                        Posicoes = 1,
+                        DataAbertura = abertura,
+                        DataFechamento = v.DiasParaFechar.HasValue ? abertura.AddDays(v.DiasParaFechar.Value) : null,
+                        PosicoesPreenchidas = v.DiasParaFechar.HasValue ? 1 : 0,
+                        Status = v.DiasParaFechar.HasValue ? "Fechada" : "Aberta",
+                        AnalistaId = equipe[i % equipe.Count].Id
+                    });
+                }
+            }
+
+            await db.SaveChangesAsync();
         }
     }
 }

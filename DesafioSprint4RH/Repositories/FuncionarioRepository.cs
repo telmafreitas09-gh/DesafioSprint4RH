@@ -16,6 +16,7 @@ namespace Sprint4RH.Repositories
         public async Task<IEnumerable<Funcionario>> ObterTodosAsync()
         {
             return await _context.Funcionarios
+                .Include(f => f.Analista)
                 .OrderBy(f => f.Nome)
                 .AsNoTracking()
                 .ToListAsync();
@@ -24,6 +25,7 @@ namespace Sprint4RH.Repositories
         public async Task<IEnumerable<Funcionario>> ObterAtivosAsync()
         {
             return await _context.Funcionarios
+                .Include(f => f.Analista)
                 .Where(f => f.Ativo)
                 .OrderBy(f => f.Nome)
                 .AsNoTracking()
@@ -51,6 +53,13 @@ namespace Sprint4RH.Repositories
         public async Task AtualizarAsync(Funcionario funcionario)
         {
             _context.Funcionarios.Update(funcionario);
+            await _context.SaveChangesAsync();
+        }
+
+        // Exclui o colaborador; escalas e atestados dele saem junto (exclusão em cascata no banco)
+        public async Task RemoverAsync(Funcionario funcionario)
+        {
+            _context.Funcionarios.Remove(funcionario);
             await _context.SaveChangesAsync();
         }
     }

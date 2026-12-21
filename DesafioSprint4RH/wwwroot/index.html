@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GestãoRH Pro — Acesso</title>
-    <link rel="stylesheet" href="login.css?v=5" />
+    <link rel="stylesheet" href="login.css?v=6" />
 </head>
 <body>
     <!-- Cabeçalho / Hero -->
@@ -72,9 +72,9 @@
                     </div>
                     <div class="talent-info">
                         <strong>Mariana C.</strong>
-                        <small>Engenharia · MC</small>
+                        <small>Analista de RH · MC</small>
                     </div>
-                    <span class="mini-badge">Performance ★</span>
+                    <span class="mini-badge">💼 Vagas</span>
                 </button>
 
                 <button type="button" class="talent-card card-right" data-index="1">
@@ -84,9 +84,9 @@
                     </div>
                     <div class="talent-info">
                         <strong>Rodrigo L.</strong>
-                        <small>Cultura · RL</small>
+                        <small>Analista de RH · RL</small>
                     </div>
-                    <span class="mini-badge success">Clima 94%</span>
+                    <span class="mini-badge success">💼 Vagas</span>
                 </button>
 
                 <button type="button" class="talent-card card-bottom" data-index="2">
@@ -96,9 +96,9 @@
                     </div>
                     <div class="talent-info">
                         <strong>Ana F.</strong>
-                        <small>DHO · AF</small>
+                        <small>Analista de RH · AF</small>
                     </div>
-                    <span class="mini-badge warning">Feedback</span>
+                    <span class="mini-badge warning">💼 Vagas</span>
                 </button>
 
                 <button type="button" class="talent-card card-left" data-index="3">
@@ -108,9 +108,9 @@
                     </div>
                     <div class="talent-info">
                         <strong>João P.</strong>
-                        <small>Produto · JP</small>
+                        <small>Analista de RH · JP</small>
                     </div>
-                    <span class="mini-badge info">Sprint 4</span>
+                    <span class="mini-badge info">💼 Vagas</span>
                 </button>
 
                 <!-- Badges Flutuantes -->
@@ -191,11 +191,29 @@
                 <div id="loginMessage" class="login-message" role="alert"></div>
 
                 <button type="submit" class="btn-submit">
-                    Entrar na plataforma <span aria-hidden="true">→</span>
+                    🔐 Autenticar
                 </button>
 
                 <p class="security-note">🛡️ Seus dados estão protegidos com segurança corporativa.</p>
             </form>
+
+            <!-- Depois do login: escolher entre ver os cartões ou entrar na plataforma -->
+            <div id="escolhaAcesso" class="escolha-acesso" hidden>
+                <p class="escolha-ola">Olá, <strong id="escolhaNome">Telma</strong>! 👋</p>
+                <p class="card-subtitle">Clique num cartão ao lado para ver as vagas do mês, ou entre na plataforma.</p>
+
+                <button type="button" id="btnAcessarPlataforma" class="escolha-opcao principal">
+                    <span class="escolha-icone">🚀</span>
+                    <span>
+                        <strong>Acessar a plataforma</strong>
+                        <small>Colaboradores, escala, vagas, endomarketing e afastamentos</small>
+                    </span>
+                </button>
+
+                <div id="dicaCartoes" class="dica-cartoes" hidden>👈 Clique em um cartão ao lado para ver os dados.</div>
+
+                <button type="button" id="btnTrocarConta" class="link-trocar">Entrar com outra conta</button>
+            </div>
         </section>
 
         <footer class="page-footer">
@@ -215,22 +233,25 @@
                 </div>
             </div>
             <div class="modal-body">
-                <div class="detail-row">
-                    <span>E-mail</span>
-                    <strong id="modalEmail">analista@empresa.com.br</strong>
+                <!-- Indicador de vagas do mês (dados reais da API) -->
+                <div class="indicadores-modal">
+                    <div class="indicador">
+                        <span class="indicador-numero" id="modalAbertas">-</span>
+                        <span class="indicador-rotulo">📂 Vagas abertas<br />no mês</span>
+                    </div>
+                    <div class="indicador">
+                        <span class="indicador-numero verde" id="modalFechadas">-</span>
+                        <span class="indicador-rotulo">✅ Vagas fechadas<br />no mês</span>
+                    </div>
                 </div>
-                <div class="detail-row">
-                    <span>Escala</span>
-                    <strong id="modalEscala">5x2</strong>
-                </div>
-                <div class="detail-row">
-                    <span>Status</span>
-                    <strong id="modalStatus" class="status-pill">Ativa</strong>
+                <div class="indicador-tempo">
+                    <span>⏱ Tempo médio para fechar uma vaga</span>
+                    <strong id="modalTempo">-</strong>
                 </div>
             </div>
         </div>
     </div>
 
-    <script src="login.js?v=5"></script>
+    <script src="login.js?v=10"></script>
 </body>
 </html>

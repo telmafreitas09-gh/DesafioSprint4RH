@@ -47,7 +47,11 @@ var app = builder.Build();
 
 app.UseHttpsRedirection();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// Páginas, scripts e estilos sempre conferem a versão mais nova (evita tela antiga em cache)
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache"
+});
 
 app.UseAuthentication();
 app.UseAuthorization();

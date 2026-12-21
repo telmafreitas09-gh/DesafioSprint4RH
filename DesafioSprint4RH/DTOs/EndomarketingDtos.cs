@@ -16,7 +16,16 @@ namespace Sprint4RH.DTOs
         [Required]
         public DateTime DataAcao { get; set; }
 
-        public string PublicoAlvo { get; set; } = "Todos";
+        public string PublicoAlvo { get; set; } = "Todos"; // Todos, Mulheres, Mães, Pais
+
+        [Range(0, 100000)]
+        public decimal CustoPorPessoa { get; set; }
+    }
+
+    // Gestora aprova ou recusa uma ação cadastrada pela analista
+    public class ValidarAcaoRequest
+    {
+        public bool Aprovar { get; set; }
     }
 
     public class AcaoEndomarketingResponse

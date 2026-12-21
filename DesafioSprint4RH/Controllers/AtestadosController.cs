@@ -26,13 +26,23 @@ namespace Sprint4RH.Controllers
         {
             var funcionario = await _context.Funcionarios.FindAsync(dto.FuncionarioId);
             if (funcionario == null)
-                return NotFound("Funcionário não encontrado.");
+                return NotFound(new { erro = "Funcionário não encontrado." });
 
             string? nomeOriginal = null;
             string? caminhoRelativo = null;
 
             if (dto.Arquivo != null && dto.Arquivo.Length > 0)
             {
+                // Aceita foto (JPG/PNG) ou PDF de até 10 MB
+                var extensao = Path.GetExtension(dto.Arquivo.FileName).ToLowerInvariant();
+                var permitidas = new[] { ".jpg", ".jpeg", ".png", ".pdf" };
+
+                if (!permitidas.Contains(extensao))
+                    return BadRequest(new { erro = "Envie o atestado em JPG, PNG ou PDF." });
+
+                if (dto.Arquivo.Length > 10 * 1024 * 1024)
+                    return BadRequest(new { erro = "O arquivo do atestado deve ter no máximo 10 MB." });
+
                 var pastaUploads = Path.Combine(_env.ContentRootPath, "Uploads", "Atestados");
                 Directory.CreateDirectory(pastaUploads);
 

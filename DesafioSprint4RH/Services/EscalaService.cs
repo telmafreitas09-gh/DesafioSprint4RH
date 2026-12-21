@@ -91,6 +91,64 @@ namespace Sprint4RH.Services
             return escalas.Select(e => Mapear(e, e.Funcionario?.Nome ?? "", e.Funcionario?.Area ?? ""));
         }
 
+        // Verifica se cada colaborador terá um domingo de folga dentro do prazo legal:
+        // - Mulheres: a cada 2 semanas (CLT, art. 386)
+        // - Demais: a cada 3 semanas (Lei 10.101/2000, art. 6º, parágrafo único)
+        public async Task<IEnumerable<SituacaoDomingoResponse>> VerificarDomingosAsync()
+        {
+            var hoje = DateOnly.FromDateTime(DateTime.Today);
+            var primeiroDomingo = hoje.AddDays((7 - (int)hoje.DayOfWeek) % 7);
+
+            var funcionarios = await _funcRepo.ObterAtivosAsync();
+            var escalas = (await _escalaRepo.ObterTodasAsync()).ToList();
+            var resultado = new List<SituacaoDomingoResponse>();
+
+            foreach (var func in funcionarios)
+            {
+                var escalasDoFuncionario = escalas
+                    .Where(e => e.FuncionarioId == func.Id)
+                    .OrderByDescending(e => e.DataInicioVigencia)
+                    .ToList();
+
+                // Sem escala definida: o aviso é feito na tela
+                if (escalasDoFuncionario.Count == 0)
+                    continue;
+
+                var mulher = func.Genero.Equals("Feminino", StringComparison.OrdinalIgnoreCase);
+                var prazo = mulher ? 2 : 3;
+                var baseLegal = mulher ? "CLT, art. 386" : "Lei 10.101/2000, art. 6º";
+
+                // Procura um domingo de folga nos próximos domingos dentro do prazo
+                DateOnly? proximoDomingo = null;
+                for (var semana = 0; semana < prazo; semana++)
+                {
+                    var domingo = primeiroDomingo.AddDays(7 * semana);
+                    var vigente = escalasDoFuncionario.FirstOrDefault(e => e.DataInicioVigencia <= domingo);
+
+                    if (vigente != null && vigente.DiasFolga.Contains("Domingo"))
+                    {
+                        proximoDomingo = domingo;
+                        break;
+                    }
+                }
+
+                resultado.Add(new SituacaoDomingoResponse
+                {
+                    FuncionarioId = func.Id,
+                    FuncionarioNome = func.Nome,
+                    PrazoSemanas = prazo,
+                    ProximoDomingoFolga = proximoDomingo,
+                    EmConformidade = proximoDomingo != null,
+                    BaseLegal = baseLegal,
+                    Mensagem = proximoDomingo != null
+                        ? $"Domingo de folga em {proximoDomingo:dd/MM/yyyy}."
+                        : $"Sem domingo de folga nas próximas {prazo} semanas. Programe uma folga que inclua o domingo ({baseLegal})."
+                });
+            }
+
+            return resultado;
+        }
+
         private static EscalaResponse Mapear(EscalaTrabalho e, string nome, string area) => new()
         {
             Id = e.Id,

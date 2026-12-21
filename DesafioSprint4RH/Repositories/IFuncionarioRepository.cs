@@ -10,5 +10,6 @@ namespace Sprint4RH.Repositories
         Task<bool> CpfExisteAsync(string cpf);
         Task AdicionarAsync(Funcionario funcionario);
         Task AtualizarAsync(Funcionario funcionario);
+        Task RemoverAsync(Funcionario funcionario);
     }
 }

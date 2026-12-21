@@ -45,6 +45,14 @@ namespace Sprint4RH.Controllers
             return Ok(escalas);
         }
 
+        // Verifica o domingo de folga exigido por lei para cada colaborador
+        [HttpGet("situacao-domingo")]
+        public async Task<IActionResult> SituacaoDomingo()
+        {
+            var situacao = await _escalaService.VerificarDomingosAsync();
+            return Ok(situacao);
+        }
+
         // Consulta histórico de escalas de um colaborador específico
         [HttpGet("funcionario/{funcionarioId:int}")]
         public async Task<IActionResult> ListarPorFuncionario(int funcionarioId)

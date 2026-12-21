@@ -790,3 +790,169 @@ body {
         display: none;
     }
 }
+
+/* =========================
+   ESCOLHA APÓS O LOGIN
+   ========================= */
+.escolha-acesso[hidden] {
+    display: none;
+}
+
+.escolha-ola {
+    font-size: 1.35rem;
+    margin-bottom: 4px;
+}
+
+.escolha-opcao {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    margin-top: 14px;
+    padding: 16px 18px;
+    text-align: left;
+    background: var(--input-bg);
+    color: var(--text-main);
+    border: 1.5px solid var(--border-color);
+    border-radius: 14px;
+    cursor: pointer;
+    font: inherit;
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+    .escolha-opcao:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+    }
+
+    .escolha-opcao strong {
+        display: block;
+        font-size: 1rem;
+    }
+
+    .escolha-opcao small {
+        color: var(--text-muted);
+        font-size: 0.82rem;
+    }
+
+    .escolha-opcao.principal {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+    }
+
+        .escolha-opcao.principal small {
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+.escolha-icone {
+    font-size: 1.6rem;
+}
+
+.dica-cartoes {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+    .dica-cartoes[hidden] {
+        display: none;
+    }
+
+.link-trocar {
+    display: block;
+    margin: 18px auto 0;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.85rem;
+}
+
+/* Cartões em destaque quando a pessoa escolhe "ver cartões" */
+body.modo-cartoes .talent-card.liberado {
+    animation: destaque-cartao 1.6s ease-in-out infinite;
+    outline: 3px solid #facc15;
+    outline-offset: 3px;
+}
+
+body.modo-cartoes .talent-card.bloqueado {
+    opacity: 0.45;
+}
+
+@keyframes destaque-cartao {
+    50% {
+        box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.35);
+    }
+}
+
+/* =========================
+   NÚMEROS GRANDES NO CARTÃO DA ANALISTA
+   ========================= */
+.modal-card {
+    max-width: 440px;
+}
+
+.indicadores-modal {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.indicador {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 18px 10px;
+    border-radius: 14px;
+    background: rgba(37, 99, 235, 0.08);
+    border: 1px solid var(--border-color);
+    text-align: center;
+}
+
+.indicador-numero {
+    font-family: 'Bahnschrift', 'Segoe UI Black', 'Arial Black', sans-serif;
+    font-size: 3.2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+}
+
+    .indicador-numero.verde {
+        color: #059669;
+    }
+
+.indicador-rotulo {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.indicador-tempo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(5, 150, 105, 0.08);
+    border: 1px solid var(--border-color);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+    .indicador-tempo strong {
+        font-family: 'Bahnschrift', 'Segoe UI Black', 'Arial Black', sans-serif;
+        font-size: 1.6rem;
+        color: #059669;
+        white-space: nowrap;
+    }

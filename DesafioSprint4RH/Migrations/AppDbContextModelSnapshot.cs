@@ -30,6 +30,9 @@ namespace DesafioSprint4RH.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AnalistaId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("Ativa")
                         .HasColumnType("tinyint(1)");
 
@@ -37,6 +40,9 @@ namespace DesafioSprint4RH.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
+
+                    b.Property<decimal>("CustoPorPessoa")
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<DateTime>("DataAcao")
                         .HasColumnType("datetime(6)");
@@ -54,6 +60,11 @@ namespace DesafioSprint4RH.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -61,7 +72,59 @@ namespace DesafioSprint4RH.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AnalistaId");
+
                     b.ToTable("AcoesEndomarketing");
+                });
+
+            modelBuilder.Entity("Sprint4RH.Models.Atestado", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CaminhoArquivo")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<string>("Cid")
+                        .HasMaxLength(15)
+                        .HasColumnType("varchar(15)");
+
+                    b.Property<DateOnly>("DataInicio")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("DataRegistro")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateOnly>("DataRetorno")
+                        .HasColumnType("date");
+
+                    b.Property<int>("DiasAfastamento")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ExigeExameRetorno")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("FuncionarioId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NomeArquivo")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FuncionarioId");
+
+                    b.ToTable("Atestados");
                 });
 
             modelBuilder.Entity("Sprint4RH.Models.EscalaTrabalho", b =>
@@ -107,6 +170,9 @@ namespace DesafioSprint4RH.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AnalistaId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Area")
                         .IsRequired()
@@ -196,6 +262,9 @@ namespace DesafioSprint4RH.Migrations
                         .HasMaxLength(2)
                         .HasColumnType("varchar(2)");
 
+                    b.Property<int?>("VagaId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("ValeRefeicao")
                         .HasColumnType("decimal(10,2)");
 
@@ -203,6 +272,10 @@ namespace DesafioSprint4RH.Migrations
                         .HasColumnType("decimal(10,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AnalistaId");
+
+                    b.HasIndex("VagaId");
 
                     b.ToTable("Funcionarios");
                 });
@@ -238,6 +311,71 @@ namespace DesafioSprint4RH.Migrations
                     b.ToTable("Usuarios");
                 });
 
+            modelBuilder.Entity("Sprint4RH.Models.Vaga", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AnalistaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("Cargo")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<DateOnly>("DataAbertura")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("DataFechamento")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Posicoes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PosicoesPreenchidas")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnalistaId");
+
+                    b.ToTable("Vagas");
+                });
+
+            modelBuilder.Entity("Sprint4RH.Models.AcaoEndomarketing", b =>
+                {
+                    b.HasOne("Sprint4RH.Models.Usuario", "Analista")
+                        .WithMany()
+                        .HasForeignKey("AnalistaId");
+
+                    b.Navigation("Analista");
+                });
+
+            modelBuilder.Entity("Sprint4RH.Models.Atestado", b =>
+                {
+                    b.HasOne("Sprint4RH.Models.Funcionario", "Funcionario")
+                        .WithMany()
+                        .HasForeignKey("FuncionarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Funcionario");
+                });
+
             modelBuilder.Entity("Sprint4RH.Models.EscalaTrabalho", b =>
                 {
                     b.HasOne("Sprint4RH.Models.Funcionario", "Funcionario")
@@ -247,6 +385,33 @@ namespace DesafioSprint4RH.Migrations
                         .IsRequired();
 
                     b.Navigation("Funcionario");
+                });
+
+            modelBuilder.Entity("Sprint4RH.Models.Funcionario", b =>
+                {
+                    b.HasOne("Sprint4RH.Models.Usuario", "Analista")
+                        .WithMany()
+                        .HasForeignKey("AnalistaId");
+
+                    b.HasOne("Sprint4RH.Models.Vaga", "Vaga")
+                        .WithMany()
+                        .HasForeignKey("VagaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Analista");
+
+                    b.Navigation("Vaga");
+                });
+
+            modelBuilder.Entity("Sprint4RH.Models.Vaga", b =>
+                {
+                    b.HasOne("Sprint4RH.Models.Usuario", "Analista")
+                        .WithMany()
+                        .HasForeignKey("AnalistaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Analista");
                 });
 #pragma warning restore 612, 618
         }

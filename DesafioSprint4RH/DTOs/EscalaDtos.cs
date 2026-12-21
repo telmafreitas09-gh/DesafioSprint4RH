@@ -17,6 +17,18 @@ namespace Sprint4RH.DTOs
         public string DiasFolga { get; set; } = "Sábado e Domingo";
     }
 
+    // Situação de cada colaborador em relação ao domingo de folga exigido por lei
+    public class SituacaoDomingoResponse
+    {
+        public int FuncionarioId { get; set; }
+        public string FuncionarioNome { get; set; } = string.Empty;
+        public int PrazoSemanas { get; set; }
+        public DateOnly? ProximoDomingoFolga { get; set; }
+        public bool EmConformidade { get; set; }
+        public string BaseLegal { get; set; } = string.Empty;
+        public string Mensagem { get; set; } = string.Empty;
+    }
+
     public class EscalaResponse
     {
         public int Id { get; set; }

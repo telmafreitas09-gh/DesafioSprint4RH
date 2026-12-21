@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Sprint4RH.Models
 {
@@ -20,10 +21,24 @@ namespace Sprint4RH.Models
         public DateTime DataAcao { get; set; }
 
         [Required, MaxLength(20)]
-        public string PublicoAlvo { get; set; } = "Todos"; // Todos, Analista, Gestor
+        public string PublicoAlvo { get; set; } = "Todos"; // Todos, Mulheres, Mães, Pais
+
+        // Valor gasto com cada colaborador elegível (usado no orçamento anual)
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal CustoPorPessoa { get; set; }
+
+        // Validação da gestora: Pendente (cadastrada pela analista), Aprovada ou Recusada
+        [Required, MaxLength(20)]
+        public string Status { get; set; } = "Aprovada";
 
         public int ParticipacoesConfirmadas { get; set; } = 0;
 
         public bool Ativa { get; set; } = true;
+
+        // Analista que propôs a ação (vazio = ação da empresa, criada pela gestora)
+        public int? AnalistaId { get; set; }
+
+        [ForeignKey(nameof(AnalistaId))]
+        public Usuario? Analista { get; set; }
     }
 }
