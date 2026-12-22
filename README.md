@@ -28,8 +28,8 @@ O sistema tem dois perfis de acesso:
 
 | Perfil | O que pode fazer |
 |---|---|
-| **Gestora** | Vê toda a equipe separada por analista, com salários e avaliação de desempenho; define as folgas; valida as ações de endomarketing; inativa e exclui colaboradores; acompanha a página **Visão Geral** com gráficos |
-| **Analista** | Gerencia **apenas a própria carteira**: cadastra e edita colaboradores (sem dados salariais), contrata pelas vagas que a gestora enviou, propõe ações de endomarketing e registra atestados |
+| **Gestora** | Vê toda a equipe separada por analista, com todos os salários e a avaliação de desempenho; abre vagas e envia para a analista; define as folgas; valida as ações de endomarketing; libera o retorno após o exame; inativa e exclui colaboradores; cadastra usuários; acompanha a página **Visão Geral** com gráficos e os totais da empresa |
+| **Analista** | Gerencia **apenas a própria carteira**: cadastra e edita colaboradores (vê e informa salários de até R$ 10 mil), contrata pelas vagas que a gestora enviou, propõe ações de endomarketing e registra atestados. Os indicadores dela (afastamentos, público e orçamento do endomarketing) são calculados só com a carteira dela |
 
 Principais módulos:
 
@@ -73,7 +73,7 @@ Navegador (wwwroot)  →  Controllers  →  Services  →  Repositories  →  Ap
 - **Controllers**: recebem as requisições, conferem o token e o perfil e devolvem as respostas.
 - **Services**: concentram as regras de negócio (ex.: validação da folga 5x2, geração de matrícula, baixa do saldo da vaga).
 - **Repositories**: isolam o acesso ao banco.
-- **DTOs**: definem o formato de entrada e saída, escondendo campos sensíveis conforme o perfil (a analista nunca recebe salário).
+- **DTOs**: definem o formato de entrada e saída, escondendo campos sensíveis conforme o perfil (a analista não recebe salários acima de R$ 10 mil nem a nota de desempenho).
 
 Os controllers não acessam o banco diretamente: toda consulta passa por um repository e toda regra de negócio fica num service.
 
@@ -87,6 +87,7 @@ Os controllers não acessam o banco diretamente: toda consulta passa por um repo
 | CEP | 8 números, gravado como `00000-000` |
 | UF | 2 letras |
 | CID | Letra + números (ex.: `J11`, `M54.5`) |
+| Salário base | Obrigatório e maior que zero (custo mensal = salário + vale-transporte + vale-refeição). A analista informa até R$ 10.000; acima disso, só a gestora |
 
 As telas aplicam as mesmas regras enquanto a pessoa digita (máscaras), e a API confere de novo antes de gravar.
 
@@ -111,13 +112,14 @@ Indicadores como total de ativos, público elegível, orçamento, vagas do mês 
    cd DesafioSprint4RH/DesafioSprint4RH
    ```
 
-2. **Configure a conexão com o banco** em `appsettings.json`:
+2. **Configure a senha do banco e a chave do token** nos *Segredos do Usuário* (ficam fora do projeto e nunca vão para o GitHub):
 
-   ```json
-   "ConnectionStrings": {
-     "DefaultConnection": "server=localhost;port=3306;database=sprint4rh_db;user=root;password=SUA_SENHA;"
-   }
+   ```bash
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=sprint4rh_db;user=root;password=SUA_SENHA;"
+   dotnet user-secrets set "Jwt:Key" "UMA_CHAVE_SECRETA_COM_PELO_MENOS_32_CARACTERES"
    ```
+
+   No Visual Studio: botão direito no projeto → **Gerenciar Segredos do Usuário**.
 
    O banco `sprint4rh_db` **não precisa ser criado à mão**: ao iniciar, a API aplica as migrations e cria as tabelas.
 
@@ -129,9 +131,26 @@ Indicadores como total de ativos, público elegível, orçamento, vagas do mês 
 
 4. **Acesse no navegador**: <http://localhost:5281>
 
-   Na primeira execução, o sistema cadastra os usuários de teste, colaboradores, ações de endomarketing e vagas de exemplo.
+   Na primeira execução, o sistema cadastra os usuários de teste, uma carteira de exemplo com 7 colaboradores por analista (com escala de folga), ações de endomarketing, vagas e afastamentos de exemplo.
 
 > **Dica:** no Visual Studio, escolha o perfil **http** ao lado do botão ▶ e use **Ctrl + F5** (iniciar sem depuração).
+
+### Configuração e ambientes
+
+A senha do banco e a chave do token **não ficam no `appsettings.json`**. Se faltarem, a API não inicia e mostra uma mensagem dizendo onde configurar.
+
+| Ambiente | Onde ficam os segredos | Arquivo de configuração |
+|---|---|---|
+| Desenvolvimento (PC) | Segredos do Usuário (`dotnet user-secrets`) | `appsettings.json` + `appsettings.Development.json` |
+| Produção (nuvem) | Variáveis de ambiente do servidor | `appsettings.json` + `appsettings.Production.json` |
+
+Variáveis de ambiente usadas em produção:
+
+| Variável | Conteúdo |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | Conexão com o MySQL na nuvem |
+| `Jwt__Key` | Chave de assinatura do token (mínimo 32 caracteres) |
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
 
 ### Comandos úteis (Entity Framework)
 
@@ -234,11 +253,11 @@ Quando a analista acessa, a API devolve **apenas os dados da carteira dela**.
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/api/funcionarios/visao-analista` | Todos | Colaboradores ativos da carteira da analista, sem dados salariais |
+| GET | `/api/funcionarios/visao-analista` | Todos | Colaboradores ativos da carteira da analista; salários acima de R$ 10 mil vêm ocultos (`salarioRestrito`) |
 | GET | `/api/funcionarios/visao-gestor` | Gestora | Ficha completa de todos, com salário, benefícios, custo mensal, nota e analista responsável |
 | GET | `/api/funcionarios/dashboard-gestor` | Gestora | Indicadores: ativos, desligados, folha salarial, média de desempenho, distribuição por área e contrato |
 | POST | `/api/funcionarios` | Todos | Cadastra colaborador. Com `vagaId`, registra a contratação e baixa o saldo da vaga |
-| PUT | `/api/funcionarios/{id}` | Todos | Edita colaborador (analista só da própria carteira; salário só pela gestora) |
+| PUT | `/api/funcionarios/{id}` | Todos | Edita colaborador (analista só da própria carteira e só salários de até R$ 10 mil) |
 | PATCH | `/api/funcionarios/{id}/status` | Gestora | Inativa ou reativa (`{ "ativo": false }`) |
 | DELETE | `/api/funcionarios/{id}` | Gestora | Exclui definitivamente, junto com escala e atestados |
 
@@ -331,9 +350,10 @@ Públicos aceitos: `Todos`, `Mulheres`, `Mães`, `Pais`.
 |---|---|---|---|
 | POST | `/api/atestados` | Todos | Registra atestado (`multipart/form-data`): `FuncionarioId`, `DataInicio`, `DiasAfastamento`, `Cid` (opcional) e `Arquivo` (JPG, PNG ou PDF, até 10 MB) |
 | GET | `/api/atestados/afastados` | Todos | Quem está afastado, desde quando, quantos dias e a data de liberação do retorno (uma linha por colaborador; analista vê só a carteira dela) |
-| GET | `/api/atestados/resumo-gerencial` | Todos | Quantidade de atestados e dias de afastamento por área |
+| GET | `/api/atestados/resumo-gerencial` | Todos | Quantidade de atestados, afastados hoje e dias de afastamento por área (analista: só a carteira dela) |
+| PATCH | `/api/atestados/{id}/liberar-retorno` | Gestora | Libera o retorno após o exame (afastamentos de 15 dias ou mais, a partir da data de retorno) |
 
-Afastamentos de **15 dias ou mais** são marcados como exigindo exame de retorno. O mesmo atestado (colaborador, data de início e dias) não pode ser registrado duas vezes.
+Afastamentos de **15 dias ou mais** exigem exame de retorno: o colaborador fica **"Aguardando exame de retorno"** até a gestora liberar. Os demais são liberados automaticamente na data de retorno. O mesmo atestado (colaborador, data de início e dias) não pode ser registrado duas vezes.
 
 ---
 
@@ -358,7 +378,7 @@ Usuarios ──< Funcionarios >── Vagas
 | `EscalasTrabalho` | Folgas de cada colaborador, com data de início de vigência |
 | `Vagas` | Cargo, área, posições, posições preenchidas, datas e situação |
 | `AcoesEndomarketing` | Ações, público, custo por pessoa, situação da validação e quem propôs |
-| `Atestados` | Afastamentos, data de retorno e arquivo enviado |
+| `Atestados` | Afastamentos, data de retorno, exigência de exame, data da liberação do retorno e arquivo enviado |
 
 As migrations ficam em `DesafioSprint4RH/Migrations` e são aplicadas automaticamente na inicialização.
 
@@ -373,11 +393,11 @@ DesafioSprint4RH/
 ├── Repositories/    # Acesso ao banco
 ├── Models/          # Entidades (tabelas)
 ├── DTOs/            # Formatos de entrada e saída
-├── Data/            # AppDbContext e carga inicial (DbInitializer)
+├── Data/            # AppDbContext, carga inicial (DbInitializer) e dados de exemplo (DadosExemplo)
 ├── Migrations/      # Histórico do banco (EF Core)
 ├── wwwroot/         # Telas: login, painel e visão geral
 ├── Uploads/         # Arquivos de atestado (fora do Git)
-├── appsettings.json # Configurações (conexão e JWT)
+├── appsettings*.json # Configurações por ambiente (sem senhas)
 └── Program.cs       # Inicialização, injeção de dependências e autenticação
 ```
 
@@ -392,7 +412,7 @@ Hospedagem prevista (planos gratuitos):
 | API e telas | [Render](https://render.com) (container Docker) |
 | Banco MySQL | [Aiven](https://aiven.io) |
 
-> Em andamento: configuração por variáveis de ambiente e publicação. Esta seção será atualizada com o endereço online.
+> Em andamento: publicação. A configuração por variáveis de ambiente já está pronta (veja **Configuração e ambientes**). Esta seção será atualizada com o endereço online.
 
 ---
 

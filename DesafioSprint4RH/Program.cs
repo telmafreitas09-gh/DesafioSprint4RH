@@ -9,7 +9,19 @@ using Sprint4RH.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Senha do banco e chave do token NÃO ficam no appsettings.json:
+// - no PC de desenvolvimento: Segredos do Usuário (dotnet user-secrets)
+// - na nuvem: variáveis de ambiente ConnectionStrings__DefaultConnection e Jwt__Key
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "Connection string não configurada. Defina 'ConnectionStrings:DefaultConnection' nos Segredos do Usuário ou na variável de ambiente ConnectionStrings__DefaultConnection.");
+
+var jwtKeyTexto = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKeyTexto) || jwtKeyTexto.Length < 32)
+    throw new InvalidOperationException(
+        "Chave do JWT não configurada (mínimo 32 caracteres). Defina 'Jwt:Key' nos Segredos do Usuário ou na variável de ambiente Jwt__Key.");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
@@ -30,7 +42,7 @@ builder.Services.AddScoped<EndomarketingService>();
 builder.Services.AddScoped<VagaService>();
 builder.Services.AddScoped<AtestadoService>();
 
-var jwtKey = Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!);
+var jwtKey = Encoding.UTF8.GetBytes(jwtKeyTexto);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
