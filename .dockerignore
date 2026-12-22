@@ -1,0 +1,7 @@
+# Arquivos que não entram no container
+**/bin/
+**/obj/
+**/Uploads/
+**/.vs/
+.git/
+*.md

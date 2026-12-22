@@ -412,7 +412,17 @@ Hospedagem prevista (planos gratuitos):
 | API e telas | [Render](https://render.com) (container Docker) |
 | Banco MySQL | [Aiven](https://aiven.io) |
 
-> Em andamento: publicação. A configuração por variáveis de ambiente já está pronta (veja **Configuração e ambientes**). Esta seção será atualizada com o endereço online.
+O `Dockerfile` na raiz do repositório é a "receita" que o Render usa para montar o container:
+
+1. compila e publica o projeto com o SDK do .NET 10;
+2. copia só o resultado para uma imagem leve (ASP.NET 10);
+3. liga a API na porta informada pelo Render (variável `PORT`; padrão 8080), em modo `Production`.
+
+A senha do banco e a chave do token são informadas no painel do Render como variáveis de ambiente (veja **Configuração e ambientes**).
+
+> **Observação:** no plano gratuito, os arquivos gravados no servidor são temporários. Os dados dos atestados ficam salvos no banco, mas a foto/PDF enviada pode ser apagada quando o serviço reinicia.
+
+> Em andamento: publicação. Esta seção será atualizada com o endereço online.
 
 ---
 
