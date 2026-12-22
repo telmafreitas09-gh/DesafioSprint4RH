@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Sprint4RH.DTOs;
 using Sprint4RH.Models;
 using Sprint4RH.Repositories;
@@ -22,14 +22,14 @@ namespace Sprint4RH.Services
         public async Task<IEnumerable<AcaoEndomarketingResponse>> ListarAsync(int? analistaId)
         {
             var acoes = await _endoRepo.ObterVisiveisAsync(analistaId);
-            var contagem = await ContarPublicosAsync();
+            var contagem = await ContarPublicosAsync(analistaId);
             return acoes.Select(a => Mapear(a, contagem)).ToList();
         }
 
         public async Task<OrcamentoAnualResponse> OrcamentoAnualAsync(int? analistaId)
         {
             var acoes = await _endoRepo.ObterVisiveisAsync(analistaId, somenteAtivas: true);
-            var contagem = await ContarPublicosAsync();
+            var contagem = await ContarPublicosAsync(analistaId);
 
             var resumos = acoes.Select(a => Mapear(a, contagem)).ToList();
             var aprovadas = resumos.Where(c => c.Status == "Aprovada").ToList();
@@ -69,7 +69,7 @@ namespace Sprint4RH.Services
             await _endoRepo.AdicionarAsync(acao);
 
             var salva = await _endoRepo.ObterPorIdAsync(acao.Id) ?? acao;
-            return Mapear(salva, await ContarPublicosAsync());
+            return Mapear(salva, await ContarPublicosAsync(ehGestor ? null : usuarioId));
         }
 
         public async Task<AcaoEndomarketingResponse> ValidarAsync(int id, bool aprovar)
@@ -79,7 +79,7 @@ namespace Sprint4RH.Services
 
             acao.Status = aprovar ? "Aprovada" : "Recusada";
             await _endoRepo.AtualizarAsync(acao);
-            return Mapear(acao, await ContarPublicosAsync());
+            return Mapear(acao, await ContarPublicosAsync(null));
         }
 
         public async Task RemoverAsync(int id)
@@ -90,10 +90,13 @@ namespace Sprint4RH.Services
             await _endoRepo.RemoverAsync(acao);
         }
 
-        // Quantos colaboradores ativos existem em cada público
-        private async Task<Dictionary<string, int>> ContarPublicosAsync()
+        // Quantos colaboradores ativos existem em cada público.
+        // Analista: só a carteira dela (público e orçamento da equipe dela); gestora: a empresa toda.
+        private async Task<Dictionary<string, int>> ContarPublicosAsync(int? analistaId)
         {
-            var ativos = (await _funcRepo.ObterAtivosAsync()).ToList();
+            var ativos = (await _funcRepo.ObterAtivosAsync())
+                .Where(f => analistaId == null || f.AnalistaId == analistaId)
+                .ToList();
 
             return new Dictionary<string, int>
             {

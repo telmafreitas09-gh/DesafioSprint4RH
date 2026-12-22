@@ -125,14 +125,17 @@ namespace Sprint4RH.Services
             await _atestadoRepo.AtualizarAsync(atestado);
         }
 
-        public async Task<ResumoAtestadosResponse> ResumoAsync()
+        // Totais de afastamento: a analista vê os da carteira dela; a gestora, os da empresa toda
+        public async Task<ResumoAtestadosResponse> ResumoAsync(int? analistaId)
         {
-            var lista = (await _atestadoRepo.ObterValidosAsync()).ToList();
+            var lista = (await _atestadoRepo.ObterValidosAsync(analistaId)).ToList();
 
             return new ResumoAtestadosResponse
             {
                 TotalAtestados = lista.Count,
-                AfastadosHoje = lista.Count(a => a.DataInicio <= Hoje && a.DataRetorno > Hoje),
+                // Conta pessoas, não atestados (a mesma pessoa pode ter mais de um atestado)
+                AfastadosHoje = lista.Where(a => a.DataInicio <= Hoje && a.DataRetorno > Hoje)
+                    .Select(a => a.FuncionarioId).Distinct().Count(),
                 TotalDiasAfastamento = lista.Sum(a => a.DiasAfastamento),
                 PorArea = lista
                     .GroupBy(a => a.Funcionario?.Area ?? "Não informada")

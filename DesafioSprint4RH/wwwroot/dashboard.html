@@ -67,14 +67,14 @@
 			<div class="kpi-card">
 				<span class="kpi-icon">🎉</span>
 				<div>
-					<div class="kpi-label">Orçamento endomarketing</div>
+					<div class="kpi-label">Orçamento endomarketing<span class="so-analista"> (sua carteira)</span></div>
 					<div class="kpi-value" id="kpiOrcamento">R$ 0,00</div>
 				</div>
 			</div>
 			<div class="kpi-card">
 				<span class="kpi-icon">🩺</span>
 				<div>
-					<div class="kpi-label">Afastamentos registrados</div>
+					<div class="kpi-label">Afastamentos registrados<span class="so-analista"> (sua carteira)</span></div>
 					<div class="kpi-value" id="kpiAtestados">0</div>
 				</div>
 			</div>
@@ -431,7 +431,7 @@
 			<!-- Detalhes da ação clicada -->
 			<div id="detalheAcao" class="detalhe-acao" hidden></div>
 
-			<h3 class="subtitulo">Orçamento anual (ações aprovadas)</h3>
+			<h3 class="subtitulo">Orçamento anual (ações aprovadas)<span class="so-analista"> · público da sua carteira</span></h3>
 			<p class="muted">
 				Total aprovado: <strong id="endoTotalAnual">R$ 0,00</strong>
 				(<span id="endoTotalAtivos">0</span> colaboradores ativos)
@@ -525,6 +525,6 @@
 	<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 	<!-- Leitura de PDF no navegador (pdf.js) -->
 	<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-	<script src="dashboard.js?v=13"></script>
+	<script src="dashboard.js?v=14"></script>
 </body>
 </html>

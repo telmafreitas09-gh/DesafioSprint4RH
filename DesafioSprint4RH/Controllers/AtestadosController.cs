@@ -70,7 +70,7 @@ namespace Sprint4RH.Controllers
         [HttpGet("resumo-gerencial")]
         public async Task<IActionResult> ObterResumoGerencial()
         {
-            return Ok(await _atestadoService.ResumoAsync());
+            return Ok(await _atestadoService.ResumoAsync(FiltroAnalista()));
         }
     }
 }

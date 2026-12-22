@@ -8,7 +8,8 @@ namespace Sprint4RH.Repositories
         Task<IEnumerable<Atestado>> ObterParaListaDeAfastadosAsync(DateOnly desde, int? analistaId);
         Task<Atestado?> ObterPorIdAsync(int id);
         Task AtualizarAsync(Atestado atestado);
-        Task<IEnumerable<Atestado>> ObterValidosAsync();
+        // analistaId nulo = todos (gestora); com valor = só a carteira da analista
+        Task<IEnumerable<Atestado>> ObterValidosAsync(int? analistaId);
         Task<bool> ExisteAsync(int funcionarioId, DateOnly dataInicio, int dias);
         Task AdicionarAsync(Atestado atestado);
     }

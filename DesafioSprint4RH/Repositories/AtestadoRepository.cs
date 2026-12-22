@@ -29,13 +29,16 @@ namespace Sprint4RH.Repositories
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<Atestado>> ObterValidosAsync()
+        public async Task<IEnumerable<Atestado>> ObterValidosAsync(int? analistaId)
         {
-            return await _context.Atestados
+            var consulta = _context.Atestados
                 .Include(a => a.Funcionario)
-                .Where(a => a.Status != "Recusado")
-                .AsNoTracking()
-                .ToListAsync();
+                .Where(a => a.Status != "Recusado");
+
+            if (analistaId != null)
+                consulta = consulta.Where(a => a.Funcionario!.AnalistaId == analistaId);
+
+            return await consulta.AsNoTracking().ToListAsync();
         }
 
         public async Task<bool> ExisteAsync(int funcionarioId, DateOnly dataInicio, int dias)
