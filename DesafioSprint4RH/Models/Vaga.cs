@@ -38,6 +38,20 @@ namespace Sprint4RH.Models
         [ForeignKey(nameof(AnalistaId))]
         public Usuario? Analista { get; set; }
 
+        // Regra da contratação: preenche uma posição e fecha a vaga quando o saldo zera
+        public void PreencherUmaPosicao(DateOnly hoje)
+        {
+            if (Status != "Aberta" || Saldo == 0)
+                throw new InvalidOperationException("Esta vaga não tem mais posições em aberto.");
+
+            PosicoesPreenchidas++;
+            if (Saldo == 0)
+            {
+                Status = "Fechada";
+                DataFechamento = hoje;
+            }
+        }
+
         // Quantos dias a vaga levou para ser fechada
         [NotMapped]
         public int? DiasParaFechar => DataFechamento.HasValue

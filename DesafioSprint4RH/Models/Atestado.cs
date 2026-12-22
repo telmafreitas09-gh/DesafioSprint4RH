@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Sprint4RH.Models
@@ -33,6 +33,9 @@ namespace Sprint4RH.Models
 
         // Exige exame de retorno ao trabalho (ex.: >= 30 dias pela NR-7 ou regra interna de alerta >= 15 dias)
         public bool ExigeExameRetorno { get; set; }
+
+        // Preenchido quando a gestora libera o retorno após o exame
+        public DateOnly? RetornoLiberadoEm { get; set; }
 
         [StringLength(255)]
         public string? NomeArquivo { get; set; }

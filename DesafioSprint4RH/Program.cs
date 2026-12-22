@@ -18,6 +18,8 @@ builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IFuncionarioRepository, FuncionarioRepository>();
 builder.Services.AddScoped<IEscalaRepository, EscalaRepository>();
 builder.Services.AddScoped<IEndomarketingRepository, EndomarketingRepository>();
+builder.Services.AddScoped<IVagaRepository, VagaRepository>();
+builder.Services.AddScoped<IAtestadoRepository, AtestadoRepository>();
 
 // Services
 builder.Services.AddScoped<TokenService>();
@@ -25,6 +27,8 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<FuncionarioService>();
 builder.Services.AddScoped<EscalaService>();
 builder.Services.AddScoped<EndomarketingService>();
+builder.Services.AddScoped<VagaService>();
+builder.Services.AddScoped<AtestadoService>();
 
 var jwtKey = Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

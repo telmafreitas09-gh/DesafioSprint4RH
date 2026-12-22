@@ -13,6 +13,7 @@ Projeto final do curso de **Back-end (SENAI)**, Sprint 04: Implantação e Docum
 - [Arquitetura](#arquitetura)
 - [Como executar localmente](#como-executar-localmente)
 - [Usuários de teste](#usuários-de-teste)
+- [Documentação interativa (Swagger)](#documentação-interativa-swagger)
 - [Autenticação](#autenticação)
 - [Endpoints da API](#endpoints-da-api)
 - [Banco de dados](#banco-de-dados)
@@ -28,15 +29,15 @@ O sistema tem dois perfis de acesso:
 | Perfil | O que pode fazer |
 |---|---|
 | **Gestora** | Vê toda a equipe separada por analista, com salários e avaliação de desempenho; define as folgas; valida as ações de endomarketing; inativa e exclui colaboradores; acompanha a página **Visão Geral** com gráficos |
-| **Analista** | Gerencia **apenas a própria carteira**: cadastra e edita colaboradores (sem dados salariais), abre vagas e contrata por elas, propõe ações de endomarketing e registra atestados |
+| **Analista** | Gerencia **apenas a própria carteira**: cadastra e edita colaboradores (sem dados salariais), contrata pelas vagas que a gestora enviou, propõe ações de endomarketing e registra atestados |
 
 Principais módulos:
 
 - **Colaboradores**: cadastro com busca automática de endereço pelo CEP, matrícula e e-mail gerados pelo sistema.
 - **Escala de folga 5x2**: folga em dois dias seguidos, com alerta da lei do domingo (a cada 3 semanas; a cada 2 semanas para mulheres).
-- **Vagas**: cada vaga tem posições e saldo; contratar pela vaga cadastra o colaborador e fecha a vaga quando o saldo chega a zero.
+- **Vagas**: a gestora abre a vaga e envia para uma analista; cada vaga tem posições e saldo; contratar pela vaga cadastra o colaborador e fecha a vaga quando o saldo chega a zero.
 - **Endomarketing**: Dia das Mulheres, Dia das Mães e Dia dos Pais, com público elegível e orçamento calculados automaticamente.
-- **Afastamentos**: registro de atestado em foto ou PDF com leitura automática (OCR) da data e dos dias de afastamento.
+- **Afastamentos**: a analista registra o atestado em foto ou PDF com leitura automática (OCR) da data e dos dias; gestora e analista acompanham a lista de afastados com a data de liberação do retorno.
 
 > A descrição completa das regras de negócio está na documentação funcional.
 
@@ -73,6 +74,21 @@ Navegador (wwwroot)  →  Controllers  →  Services  →  Repositories  →  Ap
 - **Services**: concentram as regras de negócio (ex.: validação da folga 5x2, geração de matrícula, baixa do saldo da vaga).
 - **Repositories**: isolam o acesso ao banco.
 - **DTOs**: definem o formato de entrada e saída, escondendo campos sensíveis conforme o perfil (a analista nunca recebe salário).
+
+Os controllers não acessam o banco diretamente: toda consulta passa por um repository e toda regra de negócio fica num service.
+
+### Validação dos dados
+
+| Campo | Regra |
+|---|---|
+| Nome, cargo, área, cidade | Apenas letras (com acento), espaço, apóstrofo e hífen |
+| CPF | Exatamente 11 números, gravado como `000.000.000-00` |
+| Telefone | DDD + número (10 ou 11 números), gravado como `(71) 99999-0000` |
+| CEP | 8 números, gravado como `00000-000` |
+| UF | 2 letras |
+| CID | Letra + números (ex.: `J11`, `M54.5`) |
+
+As telas aplicam as mesmas regras enquanto a pessoa digita (máscaras), e a API confere de novo antes de gravar.
 
 Indicadores como total de ativos, público elegível, orçamento, vagas do mês e tempo médio de fechamento **são calculados no momento da consulta**, por isso estão sempre atualizados.
 
@@ -143,6 +159,17 @@ Após autenticar, a pessoa pode clicar nos cartões da equipe (a gestora vê tod
 
 ---
 
+## Documentação interativa (Swagger)
+
+Com a API rodando, acesse **<http://localhost:5281/swagger>**.
+
+1. Abra `POST /api/auth/login`, clique em **Try it out**, informe e-mail e senha e clique em **Execute**.
+2. Copie o valor de `token` da resposta.
+3. Clique em **Authorize** (topo da página), cole o token e confirme.
+4. Teste qualquer rota com **Try it out → Execute**.
+
+---
+
 ## Autenticação
 
 A API usa **JWT**. O fluxo é:
@@ -201,7 +228,7 @@ Quando a analista acessa, a API devolve **apenas os dados da carteira dela**.
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | POST | `/api/auth/login` | Público | Autentica e devolve o token JWT |
-| POST | `/api/auth/registrar` | Público | Cadastra um novo usuário (nome, e-mail, senha, perfil) |
+| POST | `/api/auth/registrar` | Gestora | Cadastra um novo usuário (nome, e-mail, senha, perfil) |
 
 ### Colaboradores — `/api/funcionarios`
 
@@ -259,8 +286,8 @@ Folgas aceitas: `Domingo e Segunda`, `Segunda e Terça`, `Terça e Quarta`, `Qua
 |---|---|---|---|
 | GET | `/api/vagas` | Todos | Vagas com posições, saldo, situação e tempo em aberto ou de fechamento |
 | GET | `/api/vagas/resumo-analistas` | Todos | Por analista: abertas e fechadas no mês, em aberto e tempo médio de fechamento (analista recebe só o próprio) |
-| POST | `/api/vagas` | Todos | Abre vaga (a gestora informa `analistaId`) |
-| PATCH | `/api/vagas/{id}/cancelar` | Todos | Cancela o saldo restante da vaga |
+| POST | `/api/vagas` | Gestora | Abre a vaga e envia para a analista escolhida (`analistaId` obrigatório) |
+| PATCH | `/api/vagas/{id}/cancelar` | Gestora | Cancela o saldo restante da vaga |
 | DELETE | `/api/vagas/{id}` | Gestora | Exclui a vaga (os contratados permanecem) |
 
 ```json
@@ -269,7 +296,8 @@ POST /api/vagas
   "cargo": "Vendedor",
   "area": "Vendas",
   "posicoes": 3,
-  "dataAbertura": "2026-12-15"
+  "dataAbertura": "2026-12-15",
+  "analistaId": 3
 }
 ```
 
@@ -302,10 +330,10 @@ Públicos aceitos: `Todos`, `Mulheres`, `Mães`, `Pais`.
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | POST | `/api/atestados` | Todos | Registra atestado (`multipart/form-data`): `FuncionarioId`, `DataInicio`, `DiasAfastamento`, `Cid` (opcional) e `Arquivo` (JPG, PNG ou PDF, até 10 MB) |
-| GET | `/api/atestados/alertas` | Todos | Retornos nos próximos 7 dias e casos que exigem exame de retorno |
+| GET | `/api/atestados/afastados` | Todos | Quem está afastado, desde quando, quantos dias e a data de liberação do retorno (uma linha por colaborador; analista vê só a carteira dela) |
 | GET | `/api/atestados/resumo-gerencial` | Todos | Quantidade de atestados e dias de afastamento por área |
 
-Afastamentos de **15 dias ou mais** são marcados como exigindo exame de retorno.
+Afastamentos de **15 dias ou mais** são marcados como exigindo exame de retorno. O mesmo atestado (colaborador, data de início e dias) não pode ser registrado duas vezes.
 
 ---
 
@@ -364,7 +392,7 @@ Hospedagem prevista (planos gratuitos):
 | API e telas | [Render](https://render.com) (container Docker) |
 | Banco MySQL | [Aiven](https://aiven.io) |
 
-> Em andamento: configuração por variáveis de ambiente, Swagger e publicação. Esta seção será atualizada com o endereço online.
+> Em andamento: configuração por variáveis de ambiente e publicação. Esta seção será atualizada com o endereço online.
 
 ---
 

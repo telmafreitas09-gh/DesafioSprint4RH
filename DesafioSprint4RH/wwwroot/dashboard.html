@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 	<meta charset="UTF-8" />
@@ -111,11 +111,11 @@
 				<div class="form-grid">
 					<div>
 						<label for="colNome">Nome completo</label>
-						<input type="text" id="colNome" maxlength="120" required />
+						<input type="text" id="colNome" maxlength="120" data-tipo="letras" required />
 					</div>
 					<div>
 						<label for="colCpf">CPF</label>
-						<input type="text" id="colCpf" maxlength="14" placeholder="000.000.000-00" required />
+						<input type="text" id="colCpf" maxlength="14" placeholder="000.000.000-00" data-tipo="cpf" inputmode="numeric" required />
 					</div>
 					<div>
 						<label for="colGenero">Gênero</label>
@@ -128,7 +128,7 @@
 					</div>
 					<div>
 						<label for="colTelefone">Telefone</label>
-						<input type="text" id="colTelefone" maxlength="20" placeholder="(71) 90000-0000" />
+						<input type="text" id="colTelefone" maxlength="15" placeholder="(71) 90000-0000" data-tipo="telefone" inputmode="numeric" />
 					</div>
 					<div>
 						<label for="colEmail">E-mail (opcional)</label>
@@ -145,12 +145,12 @@
 					<div>
 						<label for="colCargo">Cargo</label>
 						<select id="colCargo" required></select>
-						<input type="text" id="colCargoOutro" class="campo-outro" maxlength="80" placeholder="Digite o novo cargo" hidden />
+						<input type="text" id="colCargoOutro" class="campo-outro" maxlength="80" data-tipo="letras" placeholder="Digite o novo cargo" hidden />
 					</div>
 					<div>
 						<label for="colArea">Área</label>
 						<select id="colArea" required></select>
-						<input type="text" id="colAreaOutro" class="campo-outro" maxlength="80" placeholder="Digite a nova área" hidden />
+						<input type="text" id="colAreaOutro" class="campo-outro" maxlength="80" data-tipo="letras" placeholder="Digite a nova área" hidden />
 					</div>
 					<div>
 						<label for="colContrato">Tipo de contrato</label>
@@ -177,7 +177,7 @@
 					<div>
 						<label for="colCep">CEP</label>
 						<div class="campo-com-botao">
-							<input type="text" id="colCep" maxlength="9" placeholder="00000-000" inputmode="numeric" />
+							<input type="text" id="colCep" maxlength="9" placeholder="00000-000" data-tipo="cep" inputmode="numeric" />
 							<button type="button" id="btnBuscarCep" class="btn btn-secundario" title="Buscar endereço">🔎</button>
 						</div>
 						<small id="cepStatus" class="muted">Digite o CEP para preencher o endereço.</small>
@@ -188,20 +188,25 @@
 					</div>
 					<div>
 						<label for="colCidade">Cidade</label>
-						<input type="text" id="colCidade" maxlength="80" />
+						<input type="text" id="colCidade" maxlength="80" data-tipo="letras" />
 					</div>
 					<div>
 						<label for="colUf">UF</label>
-						<input type="text" id="colUf" maxlength="2" />
+						<input type="text" id="colUf" maxlength="2" data-tipo="uf" placeholder="BA" />
 					</div>
 				</div>
 
-				<div class="so-gestor">
-					<p class="form-secao">Remuneração e desempenho (somente gestora)</p>
+				<p class="form-secao">Remuneração (custo mensal)</p>
+				<p id="avisoSalarioRestrito" class="muted" hidden>🔒 Salário acima de R$ 10 mil: visível e editável só pela gestora.</p>
+				<div id="blocoRemuneracao">
+					<label class="check so-analista">
+						<input type="checkbox" id="colSalarioGestora" />
+						Salário acima de R$ 10 mil (a gestora informa)
+					</label>
 					<div class="form-grid">
 						<div>
-							<label for="colSalario">Salário base (R$)</label>
-							<input type="number" id="colSalario" min="0" step="0.01" value="0" />
+							<label for="colSalario">Salário base (R$) *</label>
+							<input type="number" id="colSalario" min="0.01" step="0.01" required />
 						</div>
 						<div>
 							<label for="colVt">Vale-transporte (R$)</label>
@@ -211,14 +216,14 @@
 							<label for="colVr">Vale-refeição (R$)</label>
 							<input type="number" id="colVr" min="0" step="0.01" value="0" />
 						</div>
-						<div>
+						<div class="so-gestor">
 							<label for="colNota">Nota de desempenho (0 a 5)</label>
 							<input type="number" id="colNota" min="0" max="5" step="0.1" value="0" />
 							<small class="muted">0 = ainda não avaliado</small>
 						</div>
 					</div>
 				</div>
-				<p class="muted so-analista">Salário, benefícios e nota de desempenho são preenchidos pela gestora.</p>
+				<p class="muted so-analista">Salários acima de R$ 10 mil e a nota de desempenho são preenchidos pela gestora.</p>
 
 				<div class="form-botoes">
 					<button type="submit" class="btn">Salvar colaborador</button>
@@ -237,7 +242,7 @@
 							<th>Contrato</th>
 							<th>Admissão</th>
 							<th class="so-gestor">Analista</th>
-							<th class="so-gestor">Custo mensal</th>
+							<th>Custo mensal</th>
 							<th>Status</th>
 							<th>Ações</th>
 						</tr>
@@ -308,10 +313,10 @@
 			<div class="painel-topo">
 				<div>
 					<h2>Vagas</h2>
-					<p class="muted so-analista">Abra as vagas sob sua responsabilidade e feche quando forem preenchidas.</p>
+					<p class="muted so-analista">Vagas enviadas pela gestora para você. Clique em <strong>👤 Contratar</strong> para cadastrar quem foi aprovado.</p>
 					<p class="muted so-gestor">Todas as vagas da equipe. O resumo de cada analista fica nos cartões da tela inicial (🪪 Cartões).</p>
 				</div>
-				<button type="button" id="btnNovaVaga" class="btn">＋ Nova vaga</button>
+				<button type="button" id="btnNovaVaga" class="btn so-gestor">＋ Nova vaga</button>
 			</div>
 
 			<form id="formVaga" class="form-acao" hidden>
@@ -319,12 +324,12 @@
 					<div>
 						<label for="vagaCargo">Cargo</label>
 						<select id="vagaCargo" required></select>
-						<input type="text" id="vagaCargoOutro" class="campo-outro" maxlength="80" placeholder="Digite o novo cargo" hidden />
+						<input type="text" id="vagaCargoOutro" class="campo-outro" maxlength="80" data-tipo="letras" placeholder="Digite o novo cargo" hidden />
 					</div>
 					<div>
 						<label for="vagaArea">Área</label>
 						<select id="vagaArea" required></select>
-						<input type="text" id="vagaAreaOutro" class="campo-outro" maxlength="80" placeholder="Digite a nova área" hidden />
+						<input type="text" id="vagaAreaOutro" class="campo-outro" maxlength="80" data-tipo="letras" placeholder="Digite a nova área" hidden />
 					</div>
 					<div>
 						<label for="vagaPosicoes">Posições</label>
@@ -340,7 +345,7 @@
 					</div>
 				</div>
 				<div class="botoes-linha">
-					<button type="submit" class="btn">Salvar vaga</button>
+					<button type="submit" class="btn">📨 Enviar para a analista</button>
 					<button type="button" class="btn btn-secundario" id="btnCancelarVaga">Cancelar</button>
 				</div>
 			</form>
@@ -453,15 +458,16 @@
 		<section id="aba-afastamentos" class="painel card" hidden>
 			<div class="painel-topo">
 				<div>
-					<h2>Registro de Afastamentos</h2>
-					<p class="muted">
-						Envie a foto do atestado: o sistema lê a data, os dias de afastamento e o CID.
+					<h2>Afastamentos</h2>
+					<p class="muted so-analista">
+						Envie a foto ou o PDF do atestado: o sistema lê a data e os dias de afastamento.
 						Confira os campos antes de salvar.
 					</p>
+					<p class="muted so-gestor">Quem está afastado e quando o retorno ao trabalho é liberado.</p>
 				</div>
 			</div>
 
-			<form id="formAtestado">
+			<form id="formAtestado" class="so-analista">
 				<div class="form-grid">
 					<div>
 						<label for="atestadoFuncionarioId">Colaborador</label>
@@ -482,7 +488,7 @@
 					</div>
 					<div>
 						<label for="atestadoCid">CID (opcional)</label>
-						<input type="text" id="atestadoCid" placeholder="Ex.: J11" />
+						<input type="text" id="atestadoCid" maxlength="6" placeholder="Ex.: J11" />
 					</div>
 				</div>
 				<button class="btn" type="submit">Registrar atestado</button>
@@ -490,6 +496,25 @@
 
 			<!-- Resultado do último registro -->
 			<div id="resultadoAtestado" class="detalhe-acao" hidden></div>
+
+			<h3 class="subtitulo">Colaboradores afastados</h3>
+			<div class="tabela-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>Colaborador</th>
+							<th>Área</th>
+							<th class="so-gestor">Analista</th>
+							<th>Afastado desde</th>
+							<th>Dias</th>
+							<th>Liberação do retorno</th>
+							<th>Situação</th>
+						</tr>
+					</thead>
+					<tbody id="tabelaAfastados"></tbody>
+				</table>
+			</div>
+			<p class="muted">Afastamentos de 15 dias ou mais exigem exame médico: o colaborador fica "Aguardando exame de retorno" até a gestora clicar em ✅ Liberar retorno. Os demais são liberados sozinhos na data. Quem retornou nos últimos 7 dias continua na lista.</p>
 		</section>
 	</main>
 
@@ -500,6 +525,6 @@
 	<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 	<!-- Leitura de PDF no navegador (pdf.js) -->
 	<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-	<script src="dashboard.js?v=11"></script>
+	<script src="dashboard.js?v=13"></script>
 </body>
 </html>

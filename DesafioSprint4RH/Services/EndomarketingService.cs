@@ -1,75 +1,130 @@
-﻿using Sprint4RH.DTOs;
+﻿using System.Globalization;
+using Sprint4RH.DTOs;
 using Sprint4RH.Models;
 using Sprint4RH.Repositories;
 
 namespace Sprint4RH.Services
 {
+    // Regras do endomarketing: público elegível, orçamento e validação da gestora
     public class EndomarketingService
     {
-        private readonly IEndomarketingRepository _endoRepo;
+        private static readonly string[] PublicosValidos = { "Todos", "Mulheres", "Mães", "Pais" };
 
-        public EndomarketingService(IEndomarketingRepository endoRepo)
+        private readonly IEndomarketingRepository _endoRepo;
+        private readonly IFuncionarioRepository _funcRepo;
+
+        public EndomarketingService(IEndomarketingRepository endoRepo, IFuncionarioRepository funcRepo)
         {
             _endoRepo = endoRepo;
+            _funcRepo = funcRepo;
         }
 
-        public async Task<AcaoEndomarketingResponse> CriarAcaoAsync(CriarAcaoEndomarketingRequest request)
+        public async Task<IEnumerable<AcaoEndomarketingResponse>> ListarAsync(int? analistaId)
         {
+            var acoes = await _endoRepo.ObterVisiveisAsync(analistaId);
+            var contagem = await ContarPublicosAsync();
+            return acoes.Select(a => Mapear(a, contagem)).ToList();
+        }
+
+        public async Task<OrcamentoAnualResponse> OrcamentoAnualAsync(int? analistaId)
+        {
+            var acoes = await _endoRepo.ObterVisiveisAsync(analistaId, somenteAtivas: true);
+            var contagem = await ContarPublicosAsync();
+
+            var resumos = acoes.Select(a => Mapear(a, contagem)).ToList();
+            var aprovadas = resumos.Where(c => c.Status == "Aprovada").ToList();
+            var pendentes = resumos.Where(c => c.Status == "Pendente").ToList();
+
+            return new OrcamentoAnualResponse
+            {
+                TotalAtivos = contagem["Todos"],
+                TotalCampanhas = aprovadas.Count,
+                OrcamentoAnualTotal = aprovadas.Sum(c => c.OrcamentoTotal),
+                Campanhas = aprovadas,
+                TotalPendentes = pendentes.Count,
+                OrcamentoPendente = pendentes.Sum(c => c.OrcamentoTotal)
+            };
+        }
+
+        // Ação da analista fica Pendente até a gestora validar; a da gestora já nasce Aprovada
+        public async Task<AcaoEndomarketingResponse> CriarAsync(CriarAcaoEndomarketingRequest request, bool ehGestor, int usuarioId)
+        {
+            var publico = PublicosValidos.FirstOrDefault(p =>
+                p.Equals(request.PublicoAlvo?.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException("Público inválido. Use: Todos, Mulheres, Mães ou Pais.");
+
             var acao = new AcaoEndomarketing
             {
                 Titulo = request.Titulo.Trim(),
                 Descricao = request.Descricao.Trim(),
                 Categoria = request.Categoria.Trim(),
                 DataAcao = request.DataAcao,
-                PublicoAlvo = string.IsNullOrWhiteSpace(request.PublicoAlvo) ? "Todos" : request.PublicoAlvo.Trim(),
+                PublicoAlvo = publico,
+                CustoPorPessoa = request.CustoPorPessoa,
+                Status = ehGestor ? "Aprovada" : "Pendente",
+                AnalistaId = ehGestor ? null : usuarioId,
                 Ativa = true
             };
 
             await _endoRepo.AdicionarAsync(acao);
-            return Mapear(acao);
+
+            var salva = await _endoRepo.ObterPorIdAsync(acao.Id) ?? acao;
+            return Mapear(salva, await ContarPublicosAsync());
         }
 
-        public async Task<IEnumerable<AcaoEndomarketingResponse>> ListarPorPerfilAsync(string perfil)
-        {
-            var acoes = perfil.Equals("Gestor", StringComparison.OrdinalIgnoreCase)
-                ? await _endoRepo.ObterTodasAsync()
-                : await _endoRepo.ObterAtivasPorPerfilAsync(perfil);
-
-            return acoes.Select(Mapear);
-        }
-
-        public async Task<AcaoEndomarketingResponse> ConfirmarParticipacaoAsync(int id)
+        public async Task<AcaoEndomarketingResponse> ValidarAsync(int id, bool aprovar)
         {
             var acao = await _endoRepo.ObterPorIdAsync(id)
                 ?? throw new KeyNotFoundException("Ação de endomarketing não encontrada.");
 
-            if (!acao.Ativa)
-                throw new InvalidOperationException("Esta ação já foi encerrada.");
-
-            acao.ParticipacoesConfirmadas += 1;
+            acao.Status = aprovar ? "Aprovada" : "Recusada";
             await _endoRepo.AtualizarAsync(acao);
-            return Mapear(acao);
+            return Mapear(acao, await ContarPublicosAsync());
         }
 
-        public async Task EncerrarAcaoAsync(int id)
+        public async Task RemoverAsync(int id)
         {
             var acao = await _endoRepo.ObterPorIdAsync(id)
                 ?? throw new KeyNotFoundException("Ação de endomarketing não encontrada.");
 
-            acao.Ativa = false;
-            await _endoRepo.AtualizarAsync(acao);
+            await _endoRepo.RemoverAsync(acao);
         }
 
-        private static AcaoEndomarketingResponse Mapear(AcaoEndomarketing a) => new()
+        // Quantos colaboradores ativos existem em cada público
+        private async Task<Dictionary<string, int>> ContarPublicosAsync()
         {
-            Id = a.Id,
-            Titulo = a.Titulo,
-            Descricao = a.Descricao,
-            Categoria = a.Categoria,
-            DataAcao = a.DataAcao,
-            PublicoAlvo = a.PublicoAlvo,
-            ParticipacoesConfirmadas = a.ParticipacoesConfirmadas,
-            Ativa = a.Ativa
-        };
+            var ativos = (await _funcRepo.ObterAtivosAsync()).ToList();
+
+            return new Dictionary<string, int>
+            {
+                ["Todos"] = ativos.Count,
+                ["Mulheres"] = ativos.Count(f => f.Genero.Equals("Feminino", StringComparison.OrdinalIgnoreCase)),
+                ["Mães"] = ativos.Count(f => f.EhMae),
+                ["Pais"] = ativos.Count(f => f.EhPai)
+            };
+        }
+
+        private static AcaoEndomarketingResponse Mapear(AcaoEndomarketing a, Dictionary<string, int> contagem)
+        {
+            var elegiveis = contagem.TryGetValue(a.PublicoAlvo, out var total) ? total : contagem["Todos"];
+            var mes = a.DataAcao.ToString("MMMM", new CultureInfo("pt-BR"));
+
+            return new AcaoEndomarketingResponse
+            {
+                Id = a.Id,
+                Titulo = a.Titulo,
+                Descricao = a.Descricao,
+                Categoria = a.Categoria,
+                DataAcao = a.DataAcao,
+                Mes = char.ToUpper(mes[0]) + mes[1..],
+                Publico = a.PublicoAlvo,
+                Elegiveis = elegiveis,
+                CustoPorPessoa = a.CustoPorPessoa,
+                OrcamentoTotal = elegiveis * a.CustoPorPessoa,
+                Status = a.Status,
+                PropostaPor = a.Analista?.Nome ?? "Gestora",
+                Ativa = a.Ativa
+            };
+        }
     }
 }

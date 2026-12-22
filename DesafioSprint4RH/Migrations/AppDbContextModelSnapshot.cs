@@ -115,6 +115,9 @@ namespace DesafioSprint4RH.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 
+                    b.Property<DateOnly?>("RetornoLiberadoEm")
+                        .HasColumnType("date");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)

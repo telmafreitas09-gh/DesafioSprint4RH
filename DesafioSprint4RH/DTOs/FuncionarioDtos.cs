@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Sprint4RH.DTOs
 {
@@ -25,7 +25,10 @@ namespace Sprint4RH.DTOs
         public int? AnalistaId { get; set; } // usado quando a gestora cadastra; a analista fica como responsável automaticamente
         public int? VagaId { get; set; } // preenchido quando o cadastro vem de uma vaga (contratação)
 
-        // Campos financeiros e de avaliação: só são gravados quando quem cadastra é a gestora
+        // Remuneração: a analista informa até R$ 10.000; acima disso marca SalarioPelaGestora
+        public bool SalarioPelaGestora { get; set; }
+
+        // Nota de desempenho: só a gestora grava
         public double NotaDesempenho { get; set; }
     }
 
@@ -48,10 +51,11 @@ namespace Sprint4RH.DTOs
         public bool EhPai { get; set; }
         public int? AnalistaId { get; set; } // só a gestora troca a analista responsável
 
-        // Campos financeiros e de avaliação: só são alterados pela gestora
+        // Remuneração: a analista altera só salários de até R$ 10.000; a nota é da gestora
         public decimal SalarioBase { get; set; }
         public decimal ValeTransporte { get; set; }
         public decimal ValeRefeicao { get; set; }
+        public bool SalarioPelaGestora { get; set; }
         public double NotaDesempenho { get; set; }
     }
 
@@ -61,7 +65,7 @@ namespace Sprint4RH.DTOs
         public bool Ativo { get; set; }
     }
 
-    // Visão Analista: dados cadastrais (sem salários, benefícios e avaliação)
+    // Visão Analista: dados cadastrais e remuneração até R$ 10.000 (acima disso os valores vêm vazios)
     public class FuncionarioAnalistaResponse
     {
         public int Id { get; set; }
@@ -85,15 +89,18 @@ namespace Sprint4RH.DTOs
         public bool Ativo { get; set; }
         public int? AnalistaId { get; set; }
         public string AnalistaNome { get; set; } = string.Empty;
+
+        public decimal? SalarioBase { get; set; }
+        public decimal? ValeTransporte { get; set; }
+        public decimal? ValeRefeicao { get; set; }
+        public decimal? CustoTotalMensal { get; set; }
+        public bool SalarioRestrito { get; set; } // acima de R$ 10.000: só a gestora vê
+        public bool SalarioPendente { get; set; } // ainda sem salário: a gestora precisa completar
     }
 
-    // Visão Gestor: ficha completa com salários, benefícios e avaliação de desempenho
+    // Visão Gestor: ficha completa com todos os salários e a avaliação de desempenho
     public class FuncionarioGestorResponse : FuncionarioAnalistaResponse
     {
-        public decimal SalarioBase { get; set; }
-        public decimal ValeTransporte { get; set; }
-        public decimal ValeRefeicao { get; set; }
-        public decimal CustoTotalMensal { get; set; }
         public double NotaDesempenho { get; set; }
     }
 

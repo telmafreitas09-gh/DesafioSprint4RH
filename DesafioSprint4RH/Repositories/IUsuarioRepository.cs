@@ -7,5 +7,9 @@ namespace Sprint4RH.Repositories
         Task<Usuario?> ObterPorEmailAsync(string email);
         Task<bool> EmailExisteAsync(string email);
         Task AdicionarAsync(Usuario usuario);
+
+        // Analistas da equipe; analistaId informado = só ela mesma
+        Task<IEnumerable<Usuario>> ObterAnalistasAsync(int? analistaId = null);
+        Task<Usuario?> ObterAnalistaPorIdAsync(int id);
     }
 }

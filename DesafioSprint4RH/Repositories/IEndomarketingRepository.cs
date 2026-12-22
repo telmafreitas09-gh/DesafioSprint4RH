@@ -4,10 +4,11 @@ namespace Sprint4RH.Repositories
 {
     public interface IEndomarketingRepository
     {
-        Task<IEnumerable<AcaoEndomarketing>> ObterAtivasPorPerfilAsync(string perfil);
-        Task<IEnumerable<AcaoEndomarketing>> ObterTodasAsync();
+        // analistaId nulo = todas (gestora); com analista = ações da empresa + as que ela propôs
+        Task<IEnumerable<AcaoEndomarketing>> ObterVisiveisAsync(int? analistaId, bool somenteAtivas = false);
         Task<AcaoEndomarketing?> ObterPorIdAsync(int id);
         Task AdicionarAsync(AcaoEndomarketing acao);
         Task AtualizarAsync(AcaoEndomarketing acao);
+        Task RemoverAsync(AcaoEndomarketing acao);
     }
 }

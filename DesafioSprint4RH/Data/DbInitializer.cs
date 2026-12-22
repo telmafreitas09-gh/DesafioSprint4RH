@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Sprint4RH.Models;
@@ -215,6 +215,9 @@ namespace Sprint4RH.Data
             }
 
             await db.SaveChangesAsync();
+
+            // Carteira de exemplo de cada analista (não duplica se já existir)
+            await DadosExemplo.CriarAsync(db);
         }
     }
 }

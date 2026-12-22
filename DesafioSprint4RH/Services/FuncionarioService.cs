@@ -1,7 +1,5 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
-using Microsoft.EntityFrameworkCore;
-using Sprint4RH.Data;
 using Sprint4RH.DTOs;
 using Sprint4RH.Models;
 using Sprint4RH.Repositories;
@@ -10,20 +8,26 @@ namespace Sprint4RH.Services
 {
     public class FuncionarioService
     {
-        private readonly IFuncionarioRepository _funcRepo;
-        private readonly AppDbContext _context;
+        // Salários acima deste valor só a gestora vê e informa
+        public const decimal LimiteSalarioAnalista = 10000m;
 
-        public FuncionarioService(IFuncionarioRepository funcRepo, AppDbContext context)
+        private readonly IFuncionarioRepository _funcRepo;
+        private readonly IVagaRepository _vagaRepo;
+
+        public FuncionarioService(IFuncionarioRepository funcRepo, IVagaRepository vagaRepo)
         {
             _funcRepo = funcRepo;
-            _context = context;
+            _vagaRepo = vagaRepo;
         }
 
         // Cadastro feito pela gestora ou pela analista.
-        // Salário, benefícios e nota de desempenho só são gravados quando quem cadastra é a gestora.
+        // O salário é obrigatório; a analista informa até R$ 10.000 e a nota de desempenho é da gestora.
         public async Task<FuncionarioAnalistaResponse> CadastrarAsync(CriarFuncionarioRequest request, bool ehGestor, int usuarioId)
         {
-            var cpfLimpo = request.Cpf.Trim();
+            // Formato dos dados: letras onde é texto, números onde é número (CPF com 11)
+            var cpfLimpo = DadosValidacao.FormatarCpf(request.Cpf);
+            var nome = DadosValidacao.ExigirLetras(request.Nome, "nome");
+
             if (await _funcRepo.CpfExisteAsync(cpfLimpo))
                 throw new InvalidOperationException("Já existe um funcionário cadastrado com este CPF.");
 
@@ -34,19 +38,19 @@ namespace Sprint4RH.Services
             var funcionario = new Funcionario
             {
                 Matricula = matricula,
-                Nome = request.Nome.Trim(),
+                Nome = nome,
                 Cpf = cpfLimpo,
-                Email = DefinirEmail(request.Email, request.Nome),
-                Telefone = request.Telefone.Trim(),
+                Email = DefinirEmail(request.Email, nome),
+                Telefone = DadosValidacao.FormatarTelefone(request.Telefone),
                 Genero = TextoOuPadrao(request.Genero, "Não informado"),
-                Cargo = request.Cargo.Trim(),
-                Area = request.Area.Trim(),
+                Cargo = DadosValidacao.ExigirLetras(request.Cargo, "cargo"),
+                Area = DadosValidacao.ExigirLetras(request.Area, "área"),
                 TipoContrato = request.TipoContrato.Trim(),
                 DataContratacao = request.DataContratacao,
-                Cep = request.Cep.Trim(),
+                Cep = DadosValidacao.FormatarCep(request.Cep),
                 Logradouro = TextoOuPadrao(request.Logradouro, "Não informado"),
-                Cidade = TextoOuPadrao(request.Cidade, "Não informada"),
-                Uf = string.IsNullOrWhiteSpace(request.Uf) ? "--" : request.Uf.Trim().ToUpper(),
+                Cidade = TextoOuPadrao(DadosValidacao.ExigirLetras(request.Cidade, "cidade", obrigatorio: false), "Não informada"),
+                Uf = FormatarUf(request.Uf),
                 EhMae = request.EhMae,
                 EhPai = request.EhPai,
                 Ativo = true,
@@ -54,13 +58,11 @@ namespace Sprint4RH.Services
                 AnalistaId = ehGestor ? request.AnalistaId : usuarioId
             };
 
+            AplicarRemuneracao(funcionario, request.SalarioBase, request.ValeTransporte, request.ValeRefeicao,
+                request.SalarioPelaGestora, ehGestor);
+
             if (ehGestor)
-            {
-                funcionario.SalarioBase = request.SalarioBase;
-                funcionario.ValeTransporte = request.ValeTransporte;
-                funcionario.ValeRefeicao = request.ValeRefeicao;
                 funcionario.NotaDesempenho = NotaValida(request.NotaDesempenho);
-            }
 
             // Contratação por vaga: baixa o saldo e fecha a vaga quando todas as posições forem preenchidas
             if (request.VagaId.HasValue)
@@ -72,21 +74,14 @@ namespace Sprint4RH.Services
 
         private async Task PreencherVagaAsync(Funcionario funcionario, int vagaId, bool ehGestor, int usuarioId)
         {
-            var vaga = await _context.Vagas.FirstOrDefaultAsync(v => v.Id == vagaId)
+            var vaga = await _vagaRepo.ObterPorIdAsync(vagaId)
                 ?? throw new InvalidOperationException("Vaga não encontrada.");
 
             if (!ehGestor && vaga.AnalistaId != usuarioId)
                 throw new InvalidOperationException("Esta vaga não é sua.");
 
-            if (vaga.Status != "Aberta" || vaga.Saldo == 0)
-                throw new InvalidOperationException("Esta vaga não tem mais posições em aberto.");
-
-            vaga.PosicoesPreenchidas++;
-            if (vaga.Saldo == 0)
-            {
-                vaga.Status = "Fechada";
-                vaga.DataFechamento = DateOnly.FromDateTime(DateTime.Today);
-            }
+            // Baixa o saldo; a vaga fecha sozinha quando todas as posições forem preenchidas
+            vaga.PreencherUmaPosicao(DateOnly.FromDateTime(DateTime.Today));
 
             // O contratado entra na carteira da analista dona da vaga
             funcionario.VagaId = vaga.Id;
@@ -117,33 +112,36 @@ namespace Sprint4RH.Services
                 throw new UnauthorizedAccessException("Este colaborador não pertence à sua carteira.");
 
             // Se o CPF mudou, não pode repetir o de outro colaborador
-            var novoCpf = request.Cpf.Trim();
+            var novoCpf = DadosValidacao.FormatarCpf(request.Cpf);
+            var nome = DadosValidacao.ExigirLetras(request.Nome, "nome");
             if (novoCpf != func.Cpf && await _funcRepo.CpfExisteAsync(novoCpf))
                 throw new InvalidOperationException("Já existe um funcionário cadastrado com este CPF.");
 
             func.Cpf = novoCpf;
-            func.Nome = request.Nome.Trim();
-            func.Email = DefinirEmail(request.Email, request.Nome);
-            func.Telefone = request.Telefone.Trim();
+            func.Nome = nome;
+            func.Email = DefinirEmail(request.Email, nome);
+            func.Telefone = DadosValidacao.FormatarTelefone(request.Telefone);
             func.Genero = TextoOuPadrao(request.Genero, "Não informado");
-            func.Cargo = request.Cargo.Trim();
-            func.Area = request.Area.Trim();
+            func.Cargo = DadosValidacao.ExigirLetras(request.Cargo, "cargo");
+            func.Area = DadosValidacao.ExigirLetras(request.Area, "área");
             func.TipoContrato = request.TipoContrato.Trim();
-            func.Cep = request.Cep.Trim();
+            func.Cep = DadosValidacao.FormatarCep(request.Cep);
             func.Logradouro = TextoOuPadrao(request.Logradouro, "Não informado");
-            func.Cidade = TextoOuPadrao(request.Cidade, "Não informada");
-            func.Uf = string.IsNullOrWhiteSpace(request.Uf) ? "--" : request.Uf.Trim().ToUpper();
+            func.Cidade = TextoOuPadrao(DadosValidacao.ExigirLetras(request.Cidade, "cidade", obrigatorio: false), "Não informada");
+            func.Uf = FormatarUf(request.Uf);
             func.EhMae = request.EhMae;
             func.EhPai = request.EhPai;
 
             if (ehGestor)
             {
                 func.AnalistaId = request.AnalistaId;
-                func.SalarioBase = request.SalarioBase;
-                func.ValeTransporte = request.ValeTransporte;
-                func.ValeRefeicao = request.ValeRefeicao;
                 func.NotaDesempenho = NotaValida(request.NotaDesempenho);
             }
+
+            // Salário acima de R$ 10.000 a analista não vê nem altera
+            if (ehGestor || func.SalarioBase <= LimiteSalarioAnalista)
+                AplicarRemuneracao(func, request.SalarioBase, request.ValeTransporte, request.ValeRefeicao,
+                    request.SalarioPelaGestora, ehGestor);
 
             await _funcRepo.AtualizarAsync(func);
             return ehGestor ? MapearGestor(func) : MapearAnalista(func);
@@ -191,8 +189,46 @@ namespace Sprint4RH.Services
             };
         }
 
+        // Regras da remuneração (custo mensal = salário + vale-transporte + vale-refeição)
+        private static void AplicarRemuneracao(Funcionario f, decimal salario, decimal vt, decimal vr,
+            bool salarioPelaGestora, bool ehGestor)
+        {
+            if (vt < 0 || vr < 0)
+                throw new InvalidOperationException("Os benefícios não podem ser negativos.");
+
+            // Analista marcou que o salário passa de R$ 10.000: fica pendente para a gestora
+            if (!ehGestor && salarioPelaGestora)
+            {
+                f.SalarioBase = 0;
+                f.ValeTransporte = 0;
+                f.ValeRefeicao = 0;
+                return;
+            }
+
+            if (salario <= 0)
+                throw new InvalidOperationException("Informe o salário base: ele é obrigatório para o custo mensal.");
+
+            if (!ehGestor && salario > LimiteSalarioAnalista)
+                throw new InvalidOperationException(
+                    "Salário acima de R$ 10.000,00 é informado pela gestora. Marque a opção \"Salário acima de R$ 10 mil\".");
+
+            f.SalarioBase = salario;
+            f.ValeTransporte = vt;
+            f.ValeRefeicao = vr;
+        }
+
         // Nota de 1 a 5; 0 = ainda não avaliado
         private static double NotaValida(double nota) => nota <= 0 ? 0 : Math.Clamp(nota, 1.0, 5.0);
+
+        // UF: duas letras (ex.: BA); vazio vira "--"
+        private static string FormatarUf(string? uf)
+        {
+            var sigla = (uf ?? string.Empty).Trim().ToUpper();
+            if (sigla.Length == 0) return "--";
+            if (sigla.Length != 2 || !sigla.All(char.IsLetter))
+                throw new InvalidOperationException("A UF deve ter 2 letras (ex.: BA).");
+            return sigla;
+        }
 
         private static string TextoOuPadrao(string? texto, string padrao) =>
             string.IsNullOrWhiteSpace(texto) ? padrao : texto.Trim();
@@ -235,7 +271,14 @@ namespace Sprint4RH.Services
             EnderecoCompleto = $"{f.Logradouro} - {f.Cidade}/{f.Uf} (CEP: {f.Cep})",
             Ativo = f.Ativo,
             AnalistaId = f.AnalistaId,
-            AnalistaNome = f.Analista?.Nome ?? ""
+            AnalistaNome = f.Analista?.Nome ?? "",
+            // Acima de R$ 10.000 a analista não recebe os valores
+            SalarioRestrito = f.SalarioBase > LimiteSalarioAnalista,
+            SalarioPendente = f.SalarioBase == 0,
+            SalarioBase = f.SalarioBase > LimiteSalarioAnalista ? null : f.SalarioBase,
+            ValeTransporte = f.SalarioBase > LimiteSalarioAnalista ? null : f.ValeTransporte,
+            ValeRefeicao = f.SalarioBase > LimiteSalarioAnalista ? null : f.ValeRefeicao,
+            CustoTotalMensal = f.SalarioBase > LimiteSalarioAnalista ? null : f.SalarioBase + f.ValeTransporte + f.ValeRefeicao
         };
 
         private static FuncionarioGestorResponse MapearGestor(Funcionario f) => new()
@@ -265,7 +308,9 @@ namespace Sprint4RH.Services
             NotaDesempenho = f.NotaDesempenho,
             Ativo = f.Ativo,
             AnalistaId = f.AnalistaId,
-            AnalistaNome = f.Analista?.Nome ?? ""
+            AnalistaNome = f.Analista?.Nome ?? "",
+            SalarioRestrito = f.SalarioBase > LimiteSalarioAnalista,
+            SalarioPendente = f.SalarioBase == 0
         };
     }
 }

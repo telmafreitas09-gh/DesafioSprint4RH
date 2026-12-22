@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Sprint4RH.DTOs;
 using Sprint4RH.Services;
 
@@ -15,7 +16,9 @@ namespace Sprint4RH.Controllers
             _authService = authService;
         }
 
+        // Só a gestora cadastra novos usuários (gestora ou analista)
         [HttpPost("registrar")]
+        [Authorize(Roles = "Gestor")]
         public async Task<IActionResult> Registrar([FromBody] RegistrarUsuarioRequest request)
         {
             try

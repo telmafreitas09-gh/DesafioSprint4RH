@@ -28,6 +28,7 @@ namespace Sprint4RH.DTOs
         public bool Aprovar { get; set; }
     }
 
+    // Ação com público elegível e custo calculados na hora da consulta
     public class AcaoEndomarketingResponse
     {
         public int Id { get; set; }
@@ -35,8 +36,24 @@ namespace Sprint4RH.DTOs
         public string Descricao { get; set; } = string.Empty;
         public string Categoria { get; set; } = string.Empty;
         public DateTime DataAcao { get; set; }
-        public string PublicoAlvo { get; set; } = string.Empty;
-        public int ParticipacoesConfirmadas { get; set; }
+        public string Mes { get; set; } = string.Empty;
+        public string Publico { get; set; } = string.Empty;
+        public int Elegiveis { get; set; }
+        public decimal CustoPorPessoa { get; set; }
+        public decimal OrcamentoTotal { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public string PropostaPor { get; set; } = string.Empty;
         public bool Ativa { get; set; }
+    }
+
+    // Orçamento anual: só ações aprovadas entram no total; as pendentes aparecem à parte
+    public class OrcamentoAnualResponse
+    {
+        public int TotalAtivos { get; set; }
+        public int TotalCampanhas { get; set; }
+        public decimal OrcamentoAnualTotal { get; set; }
+        public IEnumerable<AcaoEndomarketingResponse> Campanhas { get; set; } = [];
+        public int TotalPendentes { get; set; }
+        public decimal OrcamentoPendente { get; set; }
     }
 }

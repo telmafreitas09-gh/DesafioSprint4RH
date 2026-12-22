@@ -13,26 +13,23 @@ namespace Sprint4RH.Repositories
             _context = context;
         }
 
-        public async Task<IEnumerable<AcaoEndomarketing>> ObterAtivasPorPerfilAsync(string perfil)
+        public async Task<IEnumerable<AcaoEndomarketing>> ObterVisiveisAsync(int? analistaId, bool somenteAtivas = false)
         {
-            return await _context.AcoesEndomarketing
-                .Where(a => a.Ativa && (a.PublicoAlvo == "Todos" || a.PublicoAlvo == perfil))
-                .OrderBy(a => a.DataAcao)
-                .AsNoTracking()
-                .ToListAsync();
-        }
+            var consulta = _context.AcoesEndomarketing.Include(a => a.Analista).AsNoTracking();
 
-        public async Task<IEnumerable<AcaoEndomarketing>> ObterTodasAsync()
-        {
-            return await _context.AcoesEndomarketing
-                .OrderByDescending(a => a.DataAcao)
-                .AsNoTracking()
-                .ToListAsync();
+            if (analistaId != null)
+                consulta = consulta.Where(a => a.AnalistaId == null || a.AnalistaId == analistaId);
+
+            if (somenteAtivas)
+                consulta = consulta.Where(a => a.Ativa);
+
+            return await consulta.OrderBy(a => a.DataAcao).ToListAsync();
         }
 
         public async Task<AcaoEndomarketing?> ObterPorIdAsync(int id)
         {
             return await _context.AcoesEndomarketing
+                .Include(a => a.Analista)
                 .FirstOrDefaultAsync(a => a.Id == id);
         }
 
@@ -45,6 +42,12 @@ namespace Sprint4RH.Repositories
         public async Task AtualizarAsync(AcaoEndomarketing acao)
         {
             _context.AcoesEndomarketing.Update(acao);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task RemoverAsync(AcaoEndomarketing acao)
+        {
+            _context.AcoesEndomarketing.Remove(acao);
             await _context.SaveChangesAsync();
         }
     }

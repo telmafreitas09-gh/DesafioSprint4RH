@@ -1,4 +1,4 @@
-﻿// =========================
+// =========================
 // SESSÃO DO USUÁRIO
 // =========================
 const API = "/api";
@@ -164,7 +164,7 @@ function desenharColaboradores() {
       <td>${texto(c.tipoContrato)}</td>
       <td>${dataBR(c.dataContratacao)}</td>
       <td class="so-gestor">${texto(c.analistaNome || "Sem analista")}</td>
-      <td class="so-gestor">${moeda(c.custoTotalMensal)}</td>
+      <td>${custoMensal(c)}</td>
       <td>
         <span class="badge ${c.ativo ? "badge-ok" : "badge-danger"}">
           ${c.ativo ? "Ativo" : "Inativo"}
@@ -182,6 +182,23 @@ function desenharColaboradores() {
       </td>
     </tr>
   `).join("");
+}
+
+// Custo mensal na tabela: pendente (sem salário), restrito (acima de R$ 10 mil, para a analista) ou o valor
+function custoMensal(c) {
+  if (c.salarioPendente) return `<span class="badge badge-warn">⚠ Pendente</span>`;
+  if (c.custoTotalMensal == null) return `<span class="muted">🔒 Restrito</span>`;
+  return moeda(c.custoTotalMensal);
+}
+
+// Analista: marcou "acima de R$ 10 mil" -> os valores ficam para a gestora
+function alternarSalarioPelaGestora() {
+  const pelaGestora = !ehGestor && campo("colSalarioGestora").checked;
+  ["colSalario", "colVt", "colVr"].forEach((id) => {
+    campo(id).disabled = pelaGestora;
+    if (pelaGestora) campo(id).value = "";
+  });
+  campo("colSalario").required = !pelaGestora;
 }
 
 // Cadastro e edição de colaborador
@@ -249,13 +266,23 @@ function abrirFormColaborador(colaborador = null) {
     campo("colLogradouro").value = colaborador.logradouro || "";
     campo("colCidade").value = colaborador.cidade || "";
     campo("colUf").value = colaborador.uf || "";
-    campo("colSalario").value = colaborador.salarioBase ?? 0;
+    campo("colSalario").value = colaborador.salarioBase || "";
     campo("colVt").value = colaborador.valeTransporte ?? 0;
     campo("colVr").value = colaborador.valeRefeicao ?? 0;
     campo("colNota").value = colaborador.notaDesempenho ?? 0;
   } else {
     campo("colAdmissao").value = hojeISO();
+    campo("colVt").value = 0;
+    campo("colVr").value = 0;
   }
+
+  // Salário acima de R$ 10 mil: a analista não vê os valores
+  const restrito = !ehGestor && !!colaborador?.salarioRestrito;
+  campo("blocoRemuneracao").hidden = restrito;
+  campo("avisoSalarioRestrito").hidden = !restrito;
+  campo("colSalarioGestora").checked = false;
+  alternarSalarioPelaGestora();
+  campo("colSalario").required = !restrito && !campo("colSalarioGestora").checked;
 
   form.hidden = false;
   form.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -333,6 +360,7 @@ async function salvarColaborador(evento) {
     cidade: campo("colCidade").value,
     uf: campo("colUf").value,
     salarioBase: Number(campo("colSalario").value),
+    salarioPelaGestora: !ehGestor && campo("colSalarioGestora").checked,
     valeTransporte: Number(campo("colVt").value),
     valeRefeicao: Number(campo("colVr").value),
     notaDesempenho: Number(campo("colNota").value),
@@ -349,7 +377,7 @@ async function salvarColaborador(evento) {
   const resultado = await resp.json().catch(() => ({}));
 
   if (!resp.ok) {
-    aviso(resultado.erro || "Não foi possível salvar. Confira os campos obrigatórios.", "erro");
+    aviso(resultado.erro || (resultado.errors && Object.values(resultado.errors).flat().join(" ")) || "Não foi possível salvar. Confira os campos obrigatórios.", "erro");
     return;
   }
 
@@ -469,7 +497,7 @@ function desenharVagas() {
 
     const botoesVagaAberta = v.status === "Aberta" ? `
       <button type="button" class="btn btn-pequeno btn-sucesso" data-contratar-vaga="${v.id}">👤 Contratar</button>
-      <button type="button" class="btn btn-pequeno btn-secundario" data-cancelar-vaga="${v.id}">Cancelar</button>` : "";
+      <button type="button" class="btn btn-pequeno btn-secundario so-gestor" data-cancelar-vaga="${v.id}">Cancelar</button>` : "";
 
     return `
       <tr>
@@ -522,7 +550,7 @@ async function salvarVaga(evento) {
   const resultado = await resp.json().catch(() => ({}));
 
   if (!resp.ok) {
-    aviso(resultado.erro || "Não foi possível salvar a vaga.", "erro");
+    aviso(resultado.erro || (resultado.errors && Object.values(resultado.errors).flat().join(" ")) || "Não foi possível salvar a vaga.", "erro");
     return;
   }
 
@@ -724,7 +752,7 @@ async function salvarFolga(linha, botao) {
     const resultado = await resp.json().catch(() => ({}));
 
     if (!resp.ok) {
-      aviso(resultado.erro || "Não foi possível salvar a folga.", "erro");
+      aviso(resultado.erro || (resultado.errors && Object.values(resultado.errors).flat().join(" ")) || "Não foi possível salvar a folga.", "erro");
       return;
     }
 
@@ -914,7 +942,7 @@ async function salvarAcao(evento) {
   const resultado = await resp.json().catch(() => ({}));
 
   if (!resp.ok) {
-    aviso(resultado.erro || "Não foi possível salvar a ação. Confira os campos.", "erro");
+    aviso(resultado.erro || (resultado.errors && Object.values(resultado.errors).flat().join(" ")) || "Não foi possível salvar a ação. Confira os campos.", "erro");
     return;
   }
 
@@ -1098,7 +1126,7 @@ async function registrarAtestado(evento) {
 
   const resp = await api("/atestados", { method: "POST", body: form });
   if (!resp.ok) {
-    aviso("Erro ao registrar o atestado.", "erro");
+    aviso(await mensagemDeErro(resp, "Erro ao registrar o atestado."), "erro");
     return;
   }
 
@@ -1130,6 +1158,95 @@ async function registrarAtestado(evento) {
   evento.target.reset();
   document.getElementById("ocrStatus").textContent = "Selecione a imagem para leitura automática.";
   carregarTotalAtestados();
+  carregarAfastados();
+}
+
+// Mensagem de erro da API: { erro } das regras ou { errors } da validação automática
+async function mensagemDeErro(resp, padrao) {
+  const corpo = await resp.json().catch(() => ({}));
+  if (corpo.erro) return corpo.erro;
+  if (corpo.errors) return Object.values(corpo.errors).flat().join(" ");
+  return padrao;
+}
+
+// Lista de afastados: quem está afastado hoje e a data de liberação do retorno
+async function carregarAfastados() {
+  const resp = await api("/atestados/afastados");
+  if (!resp.ok) return;
+
+  const lista = await resp.json();
+  const tbody = document.getElementById("tabelaAfastados");
+
+  if (!lista.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="vazio">Nenhum colaborador afastado no momento.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = lista.map((a) => {
+    let situacao = `<span class="badge badge-ok">✅ Retorno liberado</span>`;
+    if (a.situacao === "Afastado")
+      situacao = `<span class="badge badge-warn">🩺 Afastado · volta em ${a.diasParaRetorno} dia${a.diasParaRetorno === 1 ? "" : "s"}</span>`;
+    if (a.situacao === "Aguardando exame de retorno") {
+      // Só a gestora libera o retorno depois do exame
+      situacao = `<span class="badge badge-danger">⏳ Aguardando exame de retorno</span>` +
+        (ehGestor ? `<br /><button type="button" class="btn btn-pequeno btn-sucesso" data-liberar-retorno="${a.id}" data-nome="${texto(a.colaborador)}">✅ Liberar retorno</button>` : "");
+    }
+    const exame = a.exigeExameRetorno ? `<br /><small class="muted">⚠ exige exame de retorno</small>` : "";
+
+    return `
+      <tr>
+        <td><strong>${texto(a.colaborador)}</strong></td>
+        <td>${texto(a.area)}</td>
+        <td class="so-gestor">${texto(a.analistaNome || "-")}</td>
+        <td>${dataBR(a.dataAfastamento)}</td>
+        <td>${a.diasAfastamento}</td>
+        <td><strong>${dataBR(a.liberacaoRetorno)}</strong>${exame}</td>
+        <td>${situacao}</td>
+      </tr>`;
+  }).join("");
+}
+
+// Gestora confirma o exame de retorno e libera o colaborador
+async function liberarRetorno(id, nome) {
+  if (!confirm(`Confirmar que ${nome} fez o exame de retorno e está apto(a) a voltar?`)) return;
+
+  const resp = await api(`/atestados/${id}/liberar-retorno`, { method: "PATCH" });
+  if (!resp.ok) {
+    aviso(await mensagemDeErro(resp, "Não foi possível liberar o retorno."), "erro");
+    return;
+  }
+  aviso(`Retorno de ${nome} liberado ✅`);
+  carregarAfastados();
+}
+
+// Campos de texto aceitam só letras; campos numéricos só números (com máscara)
+const SO_LETRAS = /[^\p{L}\s'-]/gu;
+
+function formatarCampo(campoDigitado) {
+  const tipo = campoDigitado.dataset.tipo;
+  const digitos = campoDigitado.value.replace(/\D/g, "");
+  let v = campoDigitado.value;
+
+  if (tipo === "letras") v = v.replace(SO_LETRAS, "");
+  if (tipo === "uf") v = v.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, 2);
+  if (tipo === "cpf") {
+    const d = digitos.slice(0, 11);
+    v = d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1-$2");
+  }
+  if (tipo === "telefone") {
+    const d = digitos.slice(0, 11);
+    v = d.length > 10
+      ? d.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, "($1) $2-$3")
+      : d.replace(/^(\d{2})(\d{0,4})(\d{0,4}).*/, "($1) $2-$3");
+    if (d.length <= 2) v = d.length ? `(${d}` : "";
+    v = v.replace(/-$/, "");
+  }
+  if (tipo === "cep") {
+    const d = digitos.slice(0, 8);
+    v = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+  }
+
+  if (v !== campoDigitado.value) campoDigitado.value = v;
 }
 
 async function carregarTotalAtestados() {
@@ -1151,6 +1268,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   configurarAbas();
 
   document.getElementById("buscaColaborador").addEventListener("input", desenharColaboradores);
+
+  // Formato dos campos: letras, CPF, telefone, CEP e UF
+  document.addEventListener("input", (e) => {
+    if (e.target.dataset?.tipo) formatarCampo(e.target);
+  });
   document.getElementById("atestadoArquivo").addEventListener("change", lerAtestadoComOcr);
   document.getElementById("formAtestado").addEventListener("submit", registrarAtestado);
 
@@ -1174,6 +1296,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("btnNovoColaborador").addEventListener("click", () => abrirFormColaborador());
   document.getElementById("btnCancelarColaborador").addEventListener("click", fecharFormColaborador);
   document.getElementById("formColaborador").addEventListener("submit", salvarColaborador);
+  document.getElementById("colSalarioGestora").addEventListener("change", alternarSalarioPelaGestora);
+  document.getElementById("tabelaAfastados").addEventListener("click", (e) => {
+    const botao = e.target.closest("[data-liberar-retorno]");
+    if (botao) liberarRetorno(botao.dataset.liberarRetorno, botao.dataset.nome);
+  });
   document.getElementById("colCep").addEventListener("input", () => buscarCep());
   document.getElementById("btnBuscarCep").addEventListener("click", () => buscarCep(true));
   document.getElementById("colCargo").addEventListener("change", () => alternarCampoOutro("colCargo", "colCargoOutro"));
@@ -1254,6 +1381,7 @@ async function atualizarTudo() {
   carregarEscalas();
   carregarEndomarketing();
   carregarTotalAtestados();
+  carregarAfastados();
 }
 
 // Não atualiza enquanto a pessoa está preenchendo algo, para não apagar o que foi digitado
