@@ -499,7 +499,7 @@ function desenharVagas() {
     const podeContratar = ehGestor === v.salarioAcimaDoLimite;
     const acaoContratar = podeContratar
       ? `<button type="button" class="btn btn-pequeno btn-sucesso" data-contratar-vaga="${v.id}">👤 Contratar</button>`
-      : `<small class="muted">${ehGestor ? "👤 A analista contrata" : "🔒 A gestora contrata"}</small>`;
+      : `<small class="muted quem-contrata">${ehGestor ? "👤 A analista contrata" : "🔒 A gestora contrata"}</small>`;
 
     const botoesVagaAberta = v.status === "Aberta" ? `
       ${acaoContratar}

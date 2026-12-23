@@ -799,3 +799,27 @@ input:disabled {
 .aviso-vaga[hidden] {
   display: none;
 }
+
+/* Tabela de vagas: cabe no quadro sem empurrar os botões para fora */
+.tabela-wrap {
+    overflow-x: auto;
+}
+
+#aba-vagas th,
+#aba-vagas td {
+    padding: 12px 8px;
+}
+
+#tabelaVagas td:nth-child(1),
+#tabelaVagas td:nth-child(2) {
+    white-space: normal;
+}
+
+#tabelaVagas .botoes-linha {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.quem-contrata {
+    flex-basis: 100%;
+}
