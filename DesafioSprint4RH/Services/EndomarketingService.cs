@@ -58,7 +58,8 @@ namespace Sprint4RH.Services
                 Titulo = request.Titulo.Trim(),
                 Descricao = request.Descricao.Trim(),
                 Categoria = request.Categoria.Trim(),
-                DataAcao = request.DataAcao,
+                // Sem fuso: o PostgreSQL recusa data UTC (ex.: enviada pelo Swagger) nesta coluna
+                DataAcao = DateTime.SpecifyKind(request.DataAcao, DateTimeKind.Unspecified),
                 PublicoAlvo = publico,
                 CustoPorPessoa = request.CustoPorPessoa,
                 Status = ehGestor ? "Aprovada" : "Pendente",

@@ -50,7 +50,7 @@ Principais módulos:
 | Linguagem e plataforma | C# / .NET | 10 |
 | API | ASP.NET Core Web API | 10 |
 | Acesso a dados | Entity Framework Core (Code First, migrations) | 9.0 |
-| Banco de dados | MySQL (provedor Pomelo) | 8.0 |
+| Banco de dados | PostgreSQL (provedor Npgsql) | 17 |
 | Segurança | Autenticação JWT Bearer com perfis (roles) | 10.0 |
 | Senhas | Hash SHA-256 | nativo do .NET |
 | Front-end | HTML, CSS e JavaScript puro (sem framework), servido pela própria API | — |
@@ -65,7 +65,7 @@ Principais módulos:
 A API segue uma arquitetura em camadas:
 
 ```
-Navegador (wwwroot)  →  Controllers  →  Services  →  Repositories  →  AppDbContext (EF Core)  →  MySQL
+Navegador (wwwroot)  →  Controllers  →  Services  →  Repositories  →  AppDbContext (EF Core)  →  PostgreSQL
    telas HTML/JS         rotas e         regras de     consultas ao      mapeamento
                          permissões      negócio       banco             objeto-relacional
 ```
@@ -100,7 +100,7 @@ Indicadores como total de ativos, público elegível, orçamento, vagas do mês 
 ### Pré-requisitos
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
-- [MySQL Server 8](https://dev.mysql.com/downloads/mysql/)
+- Um banco PostgreSQL: [instalado no computador](https://www.postgresql.org/download/) ou na nuvem, pelo [Aiven](https://aiven.io) (plano gratuito)
 - (Opcional) Visual Studio 2022+ ou VS Code
 
 ### Passo a passo
@@ -115,11 +115,17 @@ Indicadores como total de ativos, público elegível, orçamento, vagas do mês 
 2. **Configure a senha do banco e a chave do token** nos *Segredos do Usuário* (ficam fora do projeto e nunca vão para o GitHub):
 
    ```bash
-   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=sprint4rh_db;user=root;password=SUA_SENHA;"
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=sprint4rh_db;Username=postgres;Password=SUA_SENHA"
    dotnet user-secrets set "Jwt:Key" "UMA_CHAVE_SECRETA_COM_PELO_MENOS_32_CARACTERES"
    ```
 
    No Visual Studio: botão direito no projeto → **Gerenciar Segredos do Usuário**.
+
+   Se o banco estiver no Aiven, use os dados da página do serviço e inclua `SSL Mode=Require`:
+
+   ```
+   Host=SEU_HOST;Port=SUA_PORTA;Database=defaultdb;Username=avnadmin;Password=SUA_SENHA;SSL Mode=Require
+   ```
 
    O banco `sprint4rh_db` **não precisa ser criado à mão**: ao iniciar, a API aplica as migrations e cria as tabelas.
 
@@ -148,7 +154,7 @@ Variáveis de ambiente usadas em produção:
 
 | Variável | Conteúdo |
 |---|---|
-| `ConnectionStrings__DefaultConnection` | Conexão com o MySQL na nuvem |
+| `ConnectionStrings__DefaultConnection` | Conexão com o PostgreSQL na nuvem (com `SSL Mode=Require`) |
 | `Jwt__Key` | Chave de assinatura do token (mínimo 32 caracteres) |
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
 
@@ -410,7 +416,7 @@ Hospedagem prevista (planos gratuitos):
 | Parte | Serviço |
 |---|---|
 | API e telas | [Render](https://render.com) (container Docker) |
-| Banco MySQL | [Aiven](https://aiven.io) |
+| Banco PostgreSQL | [Aiven](https://aiven.io) |
 
 O `Dockerfile` na raiz do repositório é a "receita" que o Render usa para montar o container:
 

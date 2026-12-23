@@ -24,6 +24,15 @@ namespace Sprint4RH.Data
                 .WithMany()
                 .HasForeignKey(f => f.VagaId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // Datas gravadas como foram informadas, sem conversão de fuso horário pelo PostgreSQL
+            modelBuilder.Entity<AcaoEndomarketing>()
+                .Property(a => a.DataAcao)
+                .HasColumnType("timestamp without time zone");
+
+            modelBuilder.Entity<Atestado>()
+                .Property(a => a.DataRegistro)
+                .HasColumnType("timestamp without time zone");
         }
     }
 }

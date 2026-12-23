@@ -23,7 +23,7 @@ if (string.IsNullOrWhiteSpace(jwtKeyTexto) || jwtKeyTexto.Length < 32)
         "Chave do JWT não configurada (mínimo 32 caracteres). Defina 'Jwt:Key' nos Segredos do Usuário ou na variável de ambiente Jwt__Key.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+    options.UseNpgsql(connectionString));
 
 // Repositories
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
