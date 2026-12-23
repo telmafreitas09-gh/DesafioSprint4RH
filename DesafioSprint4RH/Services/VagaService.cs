@@ -72,6 +72,7 @@ namespace Sprint4RH.Services
                 Posicoes = request.Posicoes,
                 DataAbertura = request.DataAbertura,
                 Status = "Aberta",
+                SalarioAcimaDoLimite = request.SalarioAcimaDoLimite,
                 AnalistaId = analista.Id,
                 Analista = analista
             };
@@ -116,6 +117,7 @@ namespace Sprint4RH.Services
             Status = v.Status,
             DiasParaFechar = v.DiasParaFechar,
             DiasEmAberto = v.Status == "Aberta" ? Hoje.DayNumber - v.DataAbertura.DayNumber : 0,
+            SalarioAcimaDoLimite = v.SalarioAcimaDoLimite,
             AnalistaId = v.AnalistaId,
             AnalistaNome = v.Analista?.Nome ?? string.Empty
         };

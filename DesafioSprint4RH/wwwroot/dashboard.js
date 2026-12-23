@@ -495,13 +495,19 @@ function desenharVagas() {
       ? `Fechou em ${textoDias(v.diasParaFechar)}`
       : v.status === "Aberta" ? `Aberta há ${textoDias(v.diasEmAberto)}` : "-";
 
+    // Até R$ 10 mil quem contrata é a analista; acima disso, a gestora
+    const podeContratar = ehGestor === v.salarioAcimaDoLimite;
+    const acaoContratar = podeContratar
+      ? `<button type="button" class="btn btn-pequeno btn-sucesso" data-contratar-vaga="${v.id}">👤 Contratar</button>`
+      : `<small class="muted">${ehGestor ? "👤 A analista contrata" : "🔒 A gestora contrata"}</small>`;
+
     const botoesVagaAberta = v.status === "Aberta" ? `
-      <button type="button" class="btn btn-pequeno btn-sucesso" data-contratar-vaga="${v.id}">👤 Contratar</button>
+      ${acaoContratar}
       <button type="button" class="btn btn-pequeno btn-secundario so-gestor" data-cancelar-vaga="${v.id}">Cancelar</button>` : "";
 
     return `
       <tr>
-        <td><strong>${texto(v.cargo)}</strong></td>
+        <td><strong>${texto(v.cargo)}</strong>${v.salarioAcimaDoLimite ? `<br /><small class="muted">💰 acima de R$ 10 mil</small>` : ""}</td>
         <td>${texto(v.area)}</td>
         <td class="so-gestor">${texto(v.analistaNome)}</td>
         <td>${dataBR(v.dataAbertura)}</td>
@@ -544,6 +550,7 @@ async function salvarVaga(evento) {
       area: valorDaLista("vagaArea", "vagaAreaOutro"),
       posicoes: Number(campo("vagaPosicoes").value),
       dataAbertura: campo("vagaAbertura").value,
+      salarioAcimaDoLimite: campo("vagaSalarioAcima").checked,
       analistaId: Number(campo("vagaAnalista").value) || null
     })
   });

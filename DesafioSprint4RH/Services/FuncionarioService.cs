@@ -80,6 +80,16 @@ namespace Sprint4RH.Services
             if (!ehGestor && vaga.AnalistaId != usuarioId)
                 throw new InvalidOperationException("Esta vaga não é sua.");
 
+            // Quem contrata depende do salário da vaga: até R$ 10.000 a analista; acima, a gestora
+            if (ehGestor && !vaga.SalarioAcimaDoLimite)
+                throw new InvalidOperationException("Vaga com salário de até R$ 10.000,00: a contratação é feita pela analista responsável.");
+
+            if (!ehGestor && vaga.SalarioAcimaDoLimite)
+                throw new InvalidOperationException("Vaga com salário acima de R$ 10.000,00: a contratação é feita pela gestora.");
+
+            if (vaga.SalarioAcimaDoLimite && funcionario.SalarioBase <= LimiteSalarioAnalista)
+                throw new InvalidOperationException("Esta vaga é para salário acima de R$ 10.000,00. Confira o salário base.");
+
             // Baixa o saldo; a vaga fecha sozinha quando todas as posições forem preenchidas
             vaga.PreencherUmaPosicao(DateOnly.FromDateTime(DateTime.Today));
 

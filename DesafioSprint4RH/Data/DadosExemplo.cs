@@ -133,6 +133,44 @@ namespace Sprint4RH.Data
             await db.SaveChangesAsync();
         }
 
+        // Mais 2 vagas abertas e 2 afastados por analista: um aguardando exame de retorno e um dentro do prazo.
+        // Roda uma vez só: se alguma dessas vagas já existe, não cria de novo (nem o que a gestora excluiu).
+        public static async Task CriarVagasEAfastamentosAsync(AppDbContext db)
+        {
+            var exemplos = new (string Email, string Cargo1, string Area1, string Cargo2, string Area2, bool Acima2, string Alerta, string NoPrazo)[]
+            {
+                ("mariana@rh.com", "Operador de Caixa", "Vendas", "Repositor de Mercadorias", "Estoque", false, "Juliana Santos Rocha", "Pedro Henrique Alves"),
+                ("rodrigo@rh.com", "Conferente de Estoque", "Estoque", "Operador de Empilhadeira", "Estoque", false, "Patrícia Moreira Silva", "Thiago Rocha Monteiro"),
+                ("ana@rh.com", "Promotor de Vendas", "Vendas", "Assistente de Recursos Humanos", "Recursos Humanos", false, "Eduardo Pires Cunha", "Tatiane Reis Fonseca"),
+                ("joao@rh.com", "Analista de Dados", "Tecnologia", "Gerente de Tecnologia", "Tecnologia", true, "André Luiz Peixoto", "Priscila Amaral Souto")
+            };
+
+            var cargos = exemplos.SelectMany(e => new[] { e.Cargo1, e.Cargo2 }).ToList();
+            if (await db.Vagas.AnyAsync(v => cargos.Contains(v.Cargo))) return;
+
+            var hoje = DateOnly.FromDateTime(DateTime.Today);
+
+            foreach (var e in exemplos)
+            {
+                var analista = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == e.Email);
+                if (analista == null) continue;
+
+                db.Vagas.AddRange(
+                    new Vaga { Cargo = e.Cargo1, Area = e.Area1, Posicoes = 2, DataAbertura = hoje.AddDays(-6), AnalistaId = analista.Id },
+                    new Vaga { Cargo = e.Cargo2, Area = e.Area2, Posicoes = 1, DataAbertura = hoje.AddDays(-3), AnalistaId = analista.Id, SalarioAcimaDoLimite = e.Acima2 });
+
+                // Quem já tem atestado registrado fica como está
+                var semAtestado = await db.Funcionarios
+                    .Where(f => f.AnalistaId == analista.Id && f.Ativo && !db.Atestados.Any(a => a.FuncionarioId == f.Id))
+                    .ToListAsync();
+
+                AdicionarAtestado(db, semAtestado, e.Alerta, hoje.AddDays(-18), 16, "M51.1");
+                AdicionarAtestado(db, semAtestado, e.NoPrazo, hoje.AddDays(-5), 45, "S82.6");
+            }
+
+            await db.SaveChangesAsync();
+        }
+
         private static void AdicionarAtestado(AppDbContext db, List<Funcionario> novos, string nome, DateOnly inicio, int dias, string cid)
         {
             var funcionario = novos.FirstOrDefault(f => f.Nome == nome);

@@ -218,6 +218,7 @@ namespace Sprint4RH.Data
 
             // Carteira de exemplo de cada analista (não duplica se já existir)
             await DadosExemplo.CriarAsync(db);
+            await DadosExemplo.CriarVagasEAfastamentosAsync(db);
         }
     }
 }

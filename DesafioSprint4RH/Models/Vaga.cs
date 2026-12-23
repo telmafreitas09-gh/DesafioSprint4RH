@@ -32,6 +32,9 @@ namespace Sprint4RH.Models
         [Required, MaxLength(20)]
         public string Status { get; set; } = "Aberta";
 
+        // Salário acima de R$ 10.000: a gestora contrata; até esse valor, a analista contrata
+        public bool SalarioAcimaDoLimite { get; set; }
+
         [Required]
         public int AnalistaId { get; set; }
 

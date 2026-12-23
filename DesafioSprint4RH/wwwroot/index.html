@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GestãoRH Pro — Acesso</title>
-    <link rel="stylesheet" href="login.css?v=6" />
+    <link rel="stylesheet" href="login.css?v=7" />
 </head>
 <body>
     <!-- Cabeçalho / Hero -->
@@ -174,7 +174,7 @@
                 <div class="form-group">
                     <div class="label-row">
                         <label for="senha">Senha</label>
-                        <a href="#" class="forgot-link">Esqueceu a senha?</a>
+                        <a href="#" id="linkEsqueciSenha" class="forgot-link">Esqueceu a senha?</a>
                     </div>
                     <div class="input-box">
                         <span class="input-icon">🔒</span>
@@ -182,11 +182,6 @@
                         <button type="button" id="togglePassword" class="eye-btn" aria-label="Mostrar ou ocultar senha">👁️</button>
                     </div>
                 </div>
-
-                <label class="remember" for="rememberMe">
-                    <input type="checkbox" id="rememberMe" />
-                    <span>Manter conectado</span>
-                </label>
 
                 <div id="loginMessage" class="login-message" role="alert"></div>
 
@@ -252,6 +247,6 @@
         </div>
     </div>
 
-    <script src="login.js?v=10"></script>
+    <script src="login.js?v=11"></script>
 </body>
 </html>

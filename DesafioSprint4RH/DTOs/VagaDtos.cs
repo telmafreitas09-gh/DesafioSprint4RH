@@ -20,6 +20,9 @@ namespace Sprint4RH.DTOs
 
         // Só a gestora informa: escolhe a analista responsável pela vaga
         public int? AnalistaId { get; set; }
+
+        // Salário acima de R$ 10.000: a contratação é feita pela gestora
+        public bool SalarioAcimaDoLimite { get; set; }
     }
 
     public class VagaResponse
@@ -35,6 +38,7 @@ namespace Sprint4RH.DTOs
         public string Status { get; set; } = string.Empty;
         public int? DiasParaFechar { get; set; }
         public int DiasEmAberto { get; set; }
+        public bool SalarioAcimaDoLimite { get; set; }
         public int AnalistaId { get; set; }
         public string AnalistaNome { get; set; } = string.Empty;
     }

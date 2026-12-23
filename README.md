@@ -35,7 +35,7 @@ Principais módulos:
 
 - **Colaboradores**: cadastro com busca automática de endereço pelo CEP, matrícula e e-mail gerados pelo sistema.
 - **Escala de folga 5x2**: folga em dois dias seguidos, com alerta da lei do domingo (a cada 3 semanas; a cada 2 semanas para mulheres).
-- **Vagas**: a gestora abre a vaga e envia para uma analista; cada vaga tem posições e saldo; contratar pela vaga cadastra o colaborador e fecha a vaga quando o saldo chega a zero.
+- **Vagas**: a gestora abre a vaga e envia para uma analista; cada vaga tem posições e saldo; contratar pela vaga cadastra o colaborador e fecha a vaga quando o saldo chega a zero. Até R$ 10 mil de salário, quem contrata é a analista; acima disso, a gestora.
 - **Endomarketing**: Dia das Mulheres, Dia das Mães e Dia dos Pais, com público elegível e orçamento calculados automaticamente.
 - **Afastamentos**: a analista registra o atestado em foto ou PDF com leitura automática (OCR) da data e dos dias; gestora e analista acompanham a lista de afastados com a data de liberação do retorno.
 
@@ -262,7 +262,7 @@ Quando a analista acessa, a API devolve **apenas os dados da carteira dela**.
 | GET | `/api/funcionarios/visao-analista` | Todos | Colaboradores ativos da carteira da analista; salários acima de R$ 10 mil vêm ocultos (`salarioRestrito`) |
 | GET | `/api/funcionarios/visao-gestor` | Gestora | Ficha completa de todos, com salário, benefícios, custo mensal, nota e analista responsável |
 | GET | `/api/funcionarios/dashboard-gestor` | Gestora | Indicadores: ativos, desligados, folha salarial, média de desempenho, distribuição por área e contrato |
-| POST | `/api/funcionarios` | Todos | Cadastra colaborador. Com `vagaId`, registra a contratação e baixa o saldo da vaga |
+| POST | `/api/funcionarios` | Todos | Cadastra colaborador. Com `vagaId`, registra a contratação e baixa o saldo da vaga (vaga de até R$ 10 mil: só a analista; acima disso: só a gestora) |
 | PUT | `/api/funcionarios/{id}` | Todos | Edita colaborador (analista só da própria carteira e só salários de até R$ 10 mil) |
 | PATCH | `/api/funcionarios/{id}/status` | Gestora | Inativa ou reativa (`{ "ativo": false }`) |
 | DELETE | `/api/funcionarios/{id}` | Gestora | Exclui definitivamente, junto com escala e atestados |
@@ -311,7 +311,7 @@ Folgas aceitas: `Domingo e Segunda`, `Segunda e Terça`, `Terça e Quarta`, `Qua
 |---|---|---|---|
 | GET | `/api/vagas` | Todos | Vagas com posições, saldo, situação e tempo em aberto ou de fechamento |
 | GET | `/api/vagas/resumo-analistas` | Todos | Por analista: abertas e fechadas no mês, em aberto e tempo médio de fechamento (analista recebe só o próprio) |
-| POST | `/api/vagas` | Gestora | Abre a vaga e envia para a analista escolhida (`analistaId` obrigatório) |
+| POST | `/api/vagas` | Gestora | Abre a vaga e envia para a analista escolhida (`analistaId` obrigatório; `salarioAcimaDoLimite` indica salário acima de R$ 10 mil) |
 | PATCH | `/api/vagas/{id}/cancelar` | Gestora | Cancela o saldo restante da vaga |
 | DELETE | `/api/vagas/{id}` | Gestora | Exclui a vaga (os contratados permanecem) |
 
@@ -322,7 +322,8 @@ POST /api/vagas
   "area": "Vendas",
   "posicoes": 3,
   "dataAbertura": "2026-12-15",
-  "analistaId": 3
+  "analistaId": 3,
+  "salarioAcimaDoLimite": false
 }
 ```
 
@@ -411,7 +412,7 @@ DesafioSprint4RH/
 
 ## Deploy
 
-Hospedagem prevista (planos gratuitos):
+Hospedagem (planos gratuitos):
 
 | Parte | Serviço |
 |---|---|
@@ -428,7 +429,9 @@ A senha do banco e a chave do token são informadas no painel do Render como var
 
 > **Observação:** no plano gratuito, os arquivos gravados no servidor são temporários. Os dados dos atestados ficam salvos no banco, mas a foto/PDF enviada pode ser apagada quando o serviço reinicia.
 
-> Em andamento: publicação. Esta seção será atualizada com o endereço online.
+**Sistema online:** <https://desafiosprint4rh.onrender.com> · **Swagger online:** <https://desafiosprint4rh.onrender.com/swagger>
+
+> No plano gratuito, o sistema "dorme" após 15 minutos sem uso: o primeiro acesso pode levar cerca de 1 minuto.
 
 ---
 

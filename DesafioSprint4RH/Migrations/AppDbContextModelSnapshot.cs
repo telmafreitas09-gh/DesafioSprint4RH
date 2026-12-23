@@ -347,6 +347,9 @@ namespace DesafioSprint4RH.Migrations
                     b.Property<int>("PosicoesPreenchidas")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("SalarioAcimaDoLimite")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)

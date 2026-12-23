@@ -254,6 +254,12 @@
         });
     }
 
+    // Esqueceu a senha: o sistema não envia e-mail, então orienta a procurar a gestora
+    document.getElementById("linkEsqueciSenha").addEventListener("click", (e) => {
+        e.preventDefault();
+        mostrarMensagem("🔑 Por segurança, a senha não é redefinida por aqui. Procure a gestora de RH para recuperar o seu acesso.", "sucesso");
+    });
+
     // Submissão do formulário (clique ou Enter)
     if (loginForm) {
         loginForm.addEventListener("submit", async (e) => {

@@ -314,7 +314,7 @@
 				<div>
 					<h2>Vagas</h2>
 					<p class="muted so-analista">Vagas enviadas pela gestora para você. Clique em <strong>👤 Contratar</strong> para cadastrar quem foi aprovado.</p>
-					<p class="muted so-gestor">Todas as vagas da equipe. O resumo de cada analista fica nos cartões da tela inicial (🪪 Cartões).</p>
+					<p class="muted so-gestor">Todas as vagas da equipe. Até R$ 10 mil, a analista contrata; acima disso, você. O resumo de cada analista fica nos cartões da tela inicial (🪪 Cartões).</p>
 				</div>
 				<button type="button" id="btnNovaVaga" class="btn so-gestor">＋ Nova vaga</button>
 			</div>
@@ -344,8 +344,12 @@
 						<select id="vagaAnalista"></select>
 					</div>
 				</div>
+				<label class="check">
+					<input type="checkbox" id="vagaSalarioAcima" />
+					Salário acima de R$ 10 mil (a gestora faz a contratação)
+				</label>
 				<div class="botoes-linha">
-					<button type="submit" class="btn">📨 Enviar para a analista</button>
+					<button type="submit" class="btn">📨 Abrir vaga</button>
 					<button type="button" class="btn btn-secundario" id="btnCancelarVaga">Cancelar</button>
 				</div>
 			</form>
@@ -525,6 +529,6 @@
 	<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 	<!-- Leitura de PDF no navegador (pdf.js) -->
 	<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-	<script src="dashboard.js?v=14"></script>
+	<script src="dashboard.js?v=15"></script>
 </body>
 </html>

@@ -636,16 +636,6 @@ body {
     font-size: 0.95rem;
 }
 
-.remember {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    margin: 4px 0 18px;
-    cursor: pointer;
-}
-
 .login-message {
     font-size: 0.85rem;
     margin-bottom: 12px;
